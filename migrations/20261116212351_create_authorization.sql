@@ -49,3 +49,10 @@ SELECT
 FROM roles AS r
 CROSS JOIN permissions AS p
 WHERE r.name = 'super-admin';
+
+-- Create anyone role
+INSERT INTO roles (id, name)
+VALUES (
+    uuidv7(),
+    'anyone'
+);
