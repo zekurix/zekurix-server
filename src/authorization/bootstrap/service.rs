@@ -86,7 +86,10 @@ mod tests {
     use crate::settings::SuperAdminSettings;
 
     fn settings(super_admin: Option<SuperAdminSettings>) -> BootstrapSettings {
-        BootstrapSettings { super_admin }
+        BootstrapSettings {
+            super_admin,
+            anyone: None,
+        }
     }
 
     fn valid_settings() -> BootstrapSettings {
