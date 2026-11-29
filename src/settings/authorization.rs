@@ -29,6 +29,7 @@ mod tests {
                     issuer: "https://auth.example.com/my-issuer".into(),
                     subject: "admin".into(),
                 }),
+                anyone: None,
             },
         };
         let allowed_issuers = vec!["https://auth.example.com/my-issuer".into()];
@@ -44,6 +45,7 @@ mod tests {
                     issuer: String::new(),
                     subject: "admin".into(),
                 }),
+                anyone: None,
             },
         };
 
