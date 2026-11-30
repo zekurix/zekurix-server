@@ -1,6 +1,6 @@
 use async_trait::async_trait;
 
-use crate::authorization::RoleName;
+use crate::authorization::{Permission, RoleName};
 use crate::error::Result;
 use crate::identity::Identity;
 use crate::user::User;
@@ -20,6 +20,11 @@ pub trait AuthorizationBootstrapTransaction: Send {
         user: User,
         identity: Identity,
         role_name: RoleName,
+    ) -> Result<()>;
+    async fn configure_role(
+        &mut self,
+        role_name: RoleName,
+        permissions: &[Permission],
     ) -> Result<()>;
     async fn mark_completed(&mut self, name: &str) -> Result<()>;
     async fn commit(self: Box<Self>) -> Result<()>;
