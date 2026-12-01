@@ -2,7 +2,7 @@ use async_trait::async_trait;
 use sqlx::{PgPool, Postgres, Transaction};
 use tracing::{error, instrument};
 
-use crate::authorization::RoleName;
+use crate::authorization::{Permission, RoleName};
 use crate::error::{Error, Result};
 use crate::identity::Identity;
 use crate::user::User;
@@ -207,6 +207,47 @@ impl AuthorizationBootstrapTransaction for PostgresAuthorizationBootstrapTransac
             return Err(Error::InternalError(anyhow::anyhow!(
                 "failed to assign role '{role_name}' to the super-admin identity"
             )));
+        }
+
+        Ok(())
+    }
+
+    #[instrument(
+        skip(self),
+        fields(permission_count = permissions.len()),
+        level = "info",
+        ret,
+        err(level = "info")
+    )]
+    async fn configure_role(
+        &mut self,
+        role_name: RoleName,
+        permissions: &[Permission],
+    ) -> Result<()> {
+        for permission in permissions {
+            sqlx::query(
+                r#"
+                INSERT INTO role_permissions (role_id, permission)
+                VALUES (
+                    (SELECT id FROM roles WHERE name = $1),
+                    $2
+                )
+                ON CONFLICT (role_id, permission) DO NOTHING
+                "#,
+            )
+            .bind(&role_name)
+            .bind(permission.as_str())
+            .execute(&mut *self.tx)
+            .await
+            .map_err(|err| {
+                error!(
+                    role = %role_name,
+                    permission = %permission,
+                    error = ?err,
+                    "failed to configure role permission"
+                );
+                Error::InternalError(err.into())
+            })?;
         }
 
         Ok(())
