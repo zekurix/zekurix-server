@@ -1,5 +1,7 @@
 use std::sync::Arc;
 
+use tracing::info;
+
 use crate::authorization::RoleName;
 use crate::error::{Error, Result};
 use crate::identity::{Identity, Issuer, Subject};
@@ -10,6 +12,7 @@ use super::repository::{AuthorizationBootstrapRepository, AuthorizationBootstrap
 
 const BOOTSTRAP_NAME: &str = "authorization";
 const SUPER_ADMIN_ROLE_NAME: &str = "super-admin";
+const ANYONE_ROLE_NAME: &str = "anyone";
 
 pub struct AuthorizationBootstrapService {
     settings: BootstrapSettings,
@@ -32,10 +35,12 @@ impl AuthorizationBootstrapService {
 
         // The bootstrap was already completed by this or another instance.
         if tx.is_completed(BOOTSTRAP_NAME).await? {
+            info!("authorization bootstrap already completed, skipping");
             return Ok(());
         }
 
         self.create_super_admin(&mut *tx).await?;
+        self.configure_anyone(&mut *tx).await?;
 
         tx.mark_completed(BOOTSTRAP_NAME).await?;
         tx.commit().await?;
@@ -75,6 +80,17 @@ impl AuthorizationBootstrapService {
 
         tx.create_super_admin(user, identity, role_name).await
     }
+
+    async fn configure_anyone(&self, tx: &mut dyn AuthorizationBootstrapTransaction) -> Result<()> {
+        let Some(anyone) = &self.settings.anyone else {
+            info!("skipping anyone role configuration: no configuration provided");
+            return Ok(());
+        };
+
+        let role_name = RoleName::new(ANYONE_ROLE_NAME)?;
+
+        tx.configure_role(role_name, &anyone.permissions).await
+    }
 }
 
 #[cfg(test)]
@@ -83,20 +99,36 @@ mod tests {
     use crate::authorization::bootstrap::{
         MockAuthorizationBootstrapRepository, MockAuthorizationBootstrapTransaction,
     };
-    use crate::settings::SuperAdminSettings;
+    use crate::settings::{AnyoneSettings, SuperAdminSettings};
 
-    fn settings(super_admin: Option<SuperAdminSettings>) -> BootstrapSettings {
+    fn settings(
+        super_admin: Option<SuperAdminSettings>,
+        anyone: Option<AnyoneSettings>,
+    ) -> BootstrapSettings {
         BootstrapSettings {
             super_admin,
-            anyone: None,
+            anyone,
+        }
+    }
+
+    fn valid_super_admin() -> SuperAdminSettings {
+        SuperAdminSettings {
+            issuer: "https://auth.example.com/my-issuer".into(),
+            subject: "admin".into(),
         }
     }
 
     fn valid_settings() -> BootstrapSettings {
-        settings(Some(SuperAdminSettings {
-            issuer: "https://auth.example.com/my-issuer".into(),
-            subject: "admin".into(),
-        }))
+        settings(Some(valid_super_admin()), None)
+    }
+
+    fn valid_settings_with_anyone() -> BootstrapSettings {
+        settings(
+            Some(valid_super_admin()),
+            Some(AnyoneSettings {
+                permissions: Vec::new(),
+            }),
+        )
     }
 
     fn repository_with_transaction(
@@ -138,7 +170,10 @@ mod tests {
 
     #[test]
     fn should_reject_missing_super_admin() {
-        let service = service(settings(None), MockAuthorizationBootstrapRepository::new());
+        let service = service(
+            settings(None, None),
+            MockAuthorizationBootstrapRepository::new(),
+        );
 
         let result = service.build_super_admin();
 
@@ -151,10 +186,13 @@ mod tests {
     #[test]
     fn should_reject_invalid_super_admin_issuer() {
         let service = service(
-            settings(Some(SuperAdminSettings {
-                issuer: String::new(),
-                subject: "admin".into(),
-            })),
+            settings(
+                Some(SuperAdminSettings {
+                    issuer: String::new(),
+                    subject: "admin".into(),
+                }),
+                None,
+            ),
             MockAuthorizationBootstrapRepository::new(),
         );
 
@@ -166,10 +204,13 @@ mod tests {
     #[test]
     fn should_reject_invalid_super_admin_subject() {
         let service = service(
-            settings(Some(SuperAdminSettings {
-                issuer: "https://auth.example.com/my-issuer".into(),
-                subject: String::new(),
-            })),
+            settings(
+                Some(SuperAdminSettings {
+                    issuer: "https://auth.example.com/my-issuer".into(),
+                    subject: String::new(),
+                }),
+                None,
+            ),
             MockAuthorizationBootstrapRepository::new(),
         );
 
@@ -189,7 +230,7 @@ mod tests {
 
         let repository = repository_with_transaction(transaction);
 
-        let result = service(settings(None), repository).bootstrap().await;
+        let result = service(settings(None, None), repository).bootstrap().await;
 
         assert!(result.is_ok());
     }
@@ -239,6 +280,100 @@ mod tests {
         let repository = repository_with_transaction(transaction);
 
         let result = service(valid_settings(), repository).bootstrap().await;
+
+        assert!(matches!(result, Err(Error::InternalError(_))));
+    }
+
+    #[tokio::test]
+    async fn should_skip_anyone_configuration_when_not_configured() {
+        let mut transaction = MockAuthorizationBootstrapTransaction::new();
+        transaction
+            .expect_is_completed()
+            .withf(|name| name == BOOTSTRAP_NAME)
+            .times(1)
+            .return_once(|_| Ok(false));
+        transaction
+            .expect_create_super_admin()
+            .times(1)
+            .return_once(|_, _, _| Ok(()));
+        transaction
+            .expect_mark_completed()
+            .withf(|name| name == BOOTSTRAP_NAME)
+            .times(1)
+            .return_once(|_| Ok(()));
+        transaction.expect_commit().times(1).return_once(|| Ok(()));
+
+        let repository = repository_with_transaction(transaction);
+
+        let result = service(valid_settings(), repository).bootstrap().await;
+
+        assert!(result.is_ok());
+    }
+
+    #[tokio::test]
+    async fn should_configure_anyone_when_configured() {
+        let mut transaction = MockAuthorizationBootstrapTransaction::new();
+        transaction
+            .expect_is_completed()
+            .withf(|name| name == BOOTSTRAP_NAME)
+            .times(1)
+            .return_once(|_| Ok(false));
+        transaction
+            .expect_create_super_admin()
+            .times(1)
+            .return_once(|_, _, _| Ok(()));
+        transaction
+            .expect_configure_role()
+            .withf(|role_name, permissions| {
+                role_name.as_str() == ANYONE_ROLE_NAME && permissions.is_empty()
+            })
+            .times(1)
+            .return_once(|_, _| Ok(()));
+        transaction
+            .expect_mark_completed()
+            .withf(|name| name == BOOTSTRAP_NAME)
+            .times(1)
+            .return_once(|_| Ok(()));
+        transaction.expect_commit().times(1).return_once(|| Ok(()));
+
+        let repository = repository_with_transaction(transaction);
+
+        let result = service(valid_settings_with_anyone(), repository)
+            .bootstrap()
+            .await;
+
+        assert!(result.is_ok());
+    }
+
+    #[tokio::test]
+    async fn should_propagate_configure_anyone_error() {
+        let mut transaction = MockAuthorizationBootstrapTransaction::new();
+        transaction
+            .expect_is_completed()
+            .withf(|name| name == BOOTSTRAP_NAME)
+            .times(1)
+            .return_once(|_| Ok(false));
+        transaction
+            .expect_create_super_admin()
+            .times(1)
+            .return_once(|_, _, _| Ok(()));
+        transaction
+            .expect_configure_role()
+            .withf(|role_name, permissions| {
+                role_name.as_str() == ANYONE_ROLE_NAME && permissions.is_empty()
+            })
+            .times(1)
+            .return_once(|_, _| {
+                Err(Error::InternalError(anyhow::anyhow!(
+                    "configure anyone failed"
+                )))
+            });
+
+        let repository = repository_with_transaction(transaction);
+
+        let result = service(valid_settings_with_anyone(), repository)
+            .bootstrap()
+            .await;
 
         assert!(matches!(result, Err(Error::InternalError(_))));
     }
