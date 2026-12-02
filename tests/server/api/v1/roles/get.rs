@@ -10,8 +10,8 @@ use crate::server::problem::{
 };
 
 use super::fixtures::create_role;
-use super::models::RoleResponse;
-use super::requests::get_role;
+use super::models::{RoleResponse, RolesResponse};
+use super::requests::{get_role, list_roles};
 
 #[tokio::test]
 async fn should_get_role() {
@@ -43,6 +43,32 @@ async fn should_get_multiple_roles() {
 
         let role: RoleResponse = response.json();
         assert_eq!(role, expected);
+    }
+}
+
+#[tokio::test]
+async fn should_get_builtin_roles() {
+    let harness = TestHarness::new().await;
+
+    let response = list_roles(&harness, None, "admin").await;
+    response.assert_status_ok();
+
+    let body: RolesResponse = response.json();
+
+    for name in ["super-admin", "anyone"] {
+        let expected = body
+            .roles
+            .iter()
+            .find(|role| role.name == name)
+            .expect("Built-in role should exist");
+
+        let response = get_role(&harness, &expected.id, "admin").await;
+
+        response.assert_status_ok();
+
+        let role: RoleResponse = response.json();
+
+        assert_eq!(&role, expected);
     }
 }
 
