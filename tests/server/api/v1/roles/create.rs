@@ -158,6 +158,34 @@ async fn should_return_conflict_for_existing_role() {
 }
 
 #[tokio::test]
+async fn should_reject_creation_of_super_admin_role() {
+    let harness = TestHarness::new().await;
+
+    let body = json!({
+        "name": "super-admin",
+        "permissions": [],
+    });
+
+    let response = request_create_role(&harness, body, "admin").await;
+
+    assert_role_already_exists(&response);
+}
+
+#[tokio::test]
+async fn should_reject_creation_of_anyone_role() {
+    let harness = TestHarness::new().await;
+
+    let body = json!({
+        "name": "anyone",
+        "permissions": [],
+    });
+
+    let response = request_create_role(&harness, body, "admin").await;
+
+    assert_role_already_exists(&response);
+}
+
+#[tokio::test]
 async fn should_require_authentication_for_create_role() {
     let harness = TestHarness::new().await;
 

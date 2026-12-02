@@ -72,6 +72,22 @@ async fn should_list_roles_with_default_pagination() {
 }
 
 #[tokio::test]
+async fn should_list_builtin_roles() {
+    let harness = TestHarness::new().await;
+
+    let response = list_roles(&harness, None, "admin").await;
+
+    response.assert_status_ok();
+
+    let body: RolesResponse = response.json();
+
+    let names: Vec<_> = body.roles.iter().map(|role| role.name.as_str()).collect();
+
+    assert!(names.contains(&"super-admin"));
+    assert!(names.contains(&"anyone"));
+}
+
+#[tokio::test]
 async fn should_filter_roles_by_exact_name() {
     let harness = TestHarness::new().await;
 
