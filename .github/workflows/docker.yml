@@ -42,6 +42,8 @@ jobs:
           context: .
           push: false
           load: true
+          pull: true
+          no-cache-filters: final
           tags: ${{ github.repository }}:${{ github.sha }}
           cache-from: type=gha,scope=${{ github.workflow }}-${{ github.job }}
           cache-to: type=gha,scope=${{ github.workflow }}-${{ github.job }},mode=max
@@ -218,6 +220,7 @@ jobs:
           context: .
           push: true
           pull: true
+          no-cache-filters: final
           platforms: linux/amd64,linux/arm64
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
