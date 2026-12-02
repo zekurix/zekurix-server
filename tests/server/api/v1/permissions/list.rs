@@ -17,13 +17,14 @@ async fn should_list_permissions() {
 
     let body: PermissionsResponse = response.json();
 
-    assert_eq!(body.permissions.len(), 9);
+    assert_eq!(body.permissions.len(), 10);
 
     let actual = body.permissions.into_iter().collect::<HashSet<_>>();
     let expected = HashSet::from([
         "roles:create".to_owned(),
         "roles:read".to_owned(),
         "roles:update".to_owned(),
+        "roles:anyone:update".to_owned(),
         "roles:delete".to_owned(),
         "roles:assign".to_owned(),
         "roles:unassign".to_owned(),

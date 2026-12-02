@@ -8,6 +8,7 @@ INSERT INTO permissions (name) VALUES
     ('roles:create'),
     ('roles:read'),
     ('roles:update'),
+    ('roles:anyone:update'),
     ('roles:delete'),
     ('roles:assign'),
     ('roles:unassign'),

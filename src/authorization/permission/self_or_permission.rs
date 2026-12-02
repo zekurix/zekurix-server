@@ -61,7 +61,7 @@ mod tests {
 
     use crate::authorization::bootstrap::BuiltinRoles;
     use crate::authorization::permission::RolesRead;
-    use crate::authorization::{MockAuthorizationRepository, Permission, RoleId};
+    use crate::authorization::{MockAuthorizationRepository, Permission, Role, RoleName};
 
     use super::*;
 
@@ -76,8 +76,8 @@ mod tests {
                 authorization: AuthorizationService::new(
                     Arc::new(repository),
                     BuiltinRoles {
-                        super_admin: RoleId::new(),
-                        anyone: RoleId::new(),
+                        super_admin: Role::new(RoleName::new("super-admin").unwrap(), vec![]),
+                        anyone: Role::new(RoleName::new("anyone").unwrap(), vec![]),
                     },
                 )
                 .unwrap(),

@@ -64,8 +64,8 @@ impl AuthorizationBootstrapService {
             .await?;
 
         Ok(BuiltinRoles {
-            super_admin: super_admin.id(),
-            anyone: anyone.id(),
+            super_admin,
+            anyone,
         })
     }
 
@@ -526,8 +526,8 @@ mod tests {
 
         let roles = service.builtin_roles().await.unwrap();
 
-        assert_eq!(roles.super_admin, super_admin_id);
-        assert_eq!(roles.anyone, anyone_id);
+        assert_eq!(roles.super_admin.id(), super_admin_id);
+        assert_eq!(roles.anyone.id(), anyone_id);
     }
 
     #[tokio::test]

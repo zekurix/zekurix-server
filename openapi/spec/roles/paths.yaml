@@ -172,7 +172,9 @@ paths:
         Replaces the name and permission set of the role identified by the provided ID.
         Requires the `roles:update` permission. The updated role's permissions must all be
         included in the caller's effective permissions; otherwise, the request fails with 403
-        Forbidden, preventing privilege escalation.
+        Forbidden, preventing privilege escalation. The built-in `super-admin` role cannot be
+        modified. The built-in `anyone` role's name cannot be changed; updating this role
+        requires both the `roles:update` and `roles:anyone:update` permissions.
       operationId: updateRole
 
       parameters:
@@ -241,6 +243,7 @@ paths:
       description: >-
         Deletes the role identified by the provided ID.
         Requires the `roles:delete` permission.
+        The built-in `super-admin` and `anyone` roles cannot be deleted.
       operationId: deleteRole
 
       parameters:
