@@ -1,7 +1,7 @@
 use crate::authorization::RoleId;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SystemRoles {
+pub struct BuiltinRoles {
     pub super_admin: RoleId,
     pub anyone: RoleId,
 }

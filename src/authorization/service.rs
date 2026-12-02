@@ -4,17 +4,25 @@ use crate::error::{Error, Result};
 use crate::router::{Page, Pagination};
 use crate::user::UserId;
 
+use super::bootstrap::BuiltinRoles;
 use super::role::{Role, RoleFilter, RoleId, RoleName, RoleSummary};
 use super::{AuthorizationRepository, Permission};
 
 #[derive(Clone)]
 pub struct AuthorizationService {
     repository: Arc<dyn AuthorizationRepository>,
+    builtin_roles: BuiltinRoles,
 }
 
 impl AuthorizationService {
-    pub fn new(repository: Arc<dyn AuthorizationRepository>) -> Result<Self> {
-        Ok(Self { repository })
+    pub fn new(
+        repository: Arc<dyn AuthorizationRepository>,
+        builtin_roles: BuiltinRoles,
+    ) -> Result<Self> {
+        Ok(Self {
+            repository,
+            builtin_roles,
+        })
     }
 
     pub async fn list_permissions(&self) -> Result<Vec<Permission>> {
@@ -59,6 +67,10 @@ impl AuthorizationService {
     }
 
     pub async fn delete_role(&self, id: RoleId) -> Result<()> {
+        if id == self.builtin_roles.super_admin || id == self.builtin_roles.anyone {
+            return Err(Error::Forbidden);
+        }
+
         self.repository.delete_role(id).await
     }
 
@@ -119,13 +131,21 @@ impl AuthorizationService {
 
 #[cfg(test)]
 mod tests {
-    use crate::authorization::MockAuthorizationRepository;
+    use crate::authorization::bootstrap::BuiltinRoles;
+    use crate::authorization::{MockAuthorizationRepository, RoleId};
     use crate::error::Error;
 
     use super::*;
 
     fn service(repository: MockAuthorizationRepository) -> AuthorizationService {
-        AuthorizationService::new(Arc::new(repository)).unwrap()
+        AuthorizationService::new(
+            Arc::new(repository),
+            BuiltinRoles {
+                super_admin: RoleId::new(),
+                anyone: RoleId::new(),
+            },
+        )
+        .unwrap()
     }
 
     #[tokio::test]
@@ -478,6 +498,31 @@ mod tests {
             .return_once(|_| Ok(()));
 
         service(repository).delete_role(id).await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn should_forbid_deleting_builtin_roles() {
+        let super_admin_id = RoleId::new();
+        let anyone_id = RoleId::new();
+        let mut repository = MockAuthorizationRepository::new();
+        repository.expect_delete_role().times(0);
+        let service = AuthorizationService::new(
+            Arc::new(repository),
+            BuiltinRoles {
+                super_admin: super_admin_id,
+                anyone: anyone_id,
+            },
+        )
+        .unwrap();
+
+        assert!(matches!(
+            service.delete_role(super_admin_id).await,
+            Err(Error::Forbidden)
+        ));
+        assert!(matches!(
+            service.delete_role(anyone_id).await,
+            Err(Error::Forbidden)
+        ));
     }
 
     #[tokio::test]

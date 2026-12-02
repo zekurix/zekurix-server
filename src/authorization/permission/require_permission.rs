@@ -41,8 +41,9 @@ mod tests {
 
     use axum::http::Request;
 
+    use crate::authorization::bootstrap::BuiltinRoles;
     use crate::authorization::permission::RolesRead;
-    use crate::authorization::{MockAuthorizationRepository, Permission};
+    use crate::authorization::{MockAuthorizationRepository, Permission, RoleId};
     use crate::user::UserId;
 
     use super::*;
@@ -55,7 +56,14 @@ mod tests {
     impl TestState {
         fn new(repository: MockAuthorizationRepository) -> Self {
             Self {
-                authorization: AuthorizationService::new(Arc::new(repository)).unwrap(),
+                authorization: AuthorizationService::new(
+                    Arc::new(repository),
+                    BuiltinRoles {
+                        super_admin: RoleId::new(),
+                        anyone: RoleId::new(),
+                    },
+                )
+                .unwrap(),
             }
         }
     }

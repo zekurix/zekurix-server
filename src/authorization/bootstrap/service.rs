@@ -8,7 +8,7 @@ use crate::identity::{Identity, Issuer, Subject};
 use crate::settings::BootstrapSettings;
 use crate::user::User;
 
-use super::SystemRoles;
+use super::BuiltinRoles;
 use super::repository::{AuthorizationBootstrapRepository, AuthorizationBootstrapTransaction};
 
 const BOOTSTRAP_NAME: &str = "authorization";
@@ -52,7 +52,7 @@ impl AuthorizationBootstrapService {
         Ok(())
     }
 
-    pub async fn system_roles(&self) -> Result<SystemRoles> {
+    pub async fn builtin_roles(&self) -> Result<BuiltinRoles> {
         let super_admin = self
             .authorization_repository
             .get_role_by_name(&RoleName::new(SUPER_ADMIN_ROLE_NAME)?)
@@ -63,7 +63,7 @@ impl AuthorizationBootstrapService {
             .get_role_by_name(&RoleName::new(ANYONE_ROLE_NAME)?)
             .await?;
 
-        Ok(SystemRoles {
+        Ok(BuiltinRoles {
             super_admin: super_admin.id(),
             anyone: anyone.id(),
         })
@@ -501,7 +501,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn should_get_system_roles() {
+    async fn should_get_builtin_roles() {
         let mut repository = MockAuthorizationRepository::new();
 
         let super_admin = Role::new(RoleName::new(SUPER_ADMIN_ROLE_NAME).unwrap(), vec![]);
@@ -524,7 +524,7 @@ mod tests {
 
         let service = service_with_authorization_repository(repository);
 
-        let roles = service.system_roles().await.unwrap();
+        let roles = service.builtin_roles().await.unwrap();
 
         assert_eq!(roles.super_admin, super_admin_id);
         assert_eq!(roles.anyone, anyone_id);
@@ -546,7 +546,7 @@ mod tests {
 
         let service = service_with_authorization_repository(repository);
 
-        let result = service.system_roles().await;
+        let result = service.builtin_roles().await;
 
         assert!(matches!(result, Err(Error::InternalError(_))));
     }
@@ -575,7 +575,7 @@ mod tests {
 
         let service = service_with_authorization_repository(repository);
 
-        let result = service.system_roles().await;
+        let result = service.builtin_roles().await;
 
         assert!(matches!(result, Err(Error::InternalError(_))));
     }
