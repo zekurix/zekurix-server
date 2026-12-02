@@ -2,12 +2,13 @@ use std::sync::Arc;
 
 use tracing::info;
 
-use crate::authorization::RoleName;
+use crate::authorization::{AuthorizationRepository, RoleName};
 use crate::error::{Error, Result};
 use crate::identity::{Identity, Issuer, Subject};
 use crate::settings::BootstrapSettings;
 use crate::user::User;
 
+use super::SystemRoles;
 use super::repository::{AuthorizationBootstrapRepository, AuthorizationBootstrapTransaction};
 
 const BOOTSTRAP_NAME: &str = "authorization";
@@ -17,16 +18,19 @@ const ANYONE_ROLE_NAME: &str = "anyone";
 pub struct AuthorizationBootstrapService {
     settings: BootstrapSettings,
     repository: Arc<dyn AuthorizationBootstrapRepository>,
+    authorization_repository: Arc<dyn AuthorizationRepository>,
 }
 
 impl AuthorizationBootstrapService {
     pub fn new(
         settings: &BootstrapSettings,
         repository: Arc<dyn AuthorizationBootstrapRepository>,
+        authorization_repository: Arc<dyn AuthorizationRepository>,
     ) -> Self {
         Self {
             settings: settings.clone(),
             repository,
+            authorization_repository,
         }
     }
 
@@ -46,6 +50,23 @@ impl AuthorizationBootstrapService {
         tx.commit().await?;
 
         Ok(())
+    }
+
+    pub async fn system_roles(&self) -> Result<SystemRoles> {
+        let super_admin = self
+            .authorization_repository
+            .get_role_by_name(&RoleName::new(SUPER_ADMIN_ROLE_NAME)?)
+            .await?;
+
+        let anyone = self
+            .authorization_repository
+            .get_role_by_name(&RoleName::new(ANYONE_ROLE_NAME)?)
+            .await?;
+
+        Ok(SystemRoles {
+            super_admin: super_admin.id(),
+            anyone: anyone.id(),
+        })
     }
 
     fn build_super_admin(&self) -> Result<(User, Identity, RoleName)> {
@@ -99,6 +120,7 @@ mod tests {
     use crate::authorization::bootstrap::{
         MockAuthorizationBootstrapRepository, MockAuthorizationBootstrapTransaction,
     };
+    use crate::authorization::{MockAuthorizationRepository, Role};
     use crate::settings::{AnyoneSettings, SuperAdminSettings};
 
     fn settings(
@@ -147,7 +169,21 @@ mod tests {
         settings: BootstrapSettings,
         repository: MockAuthorizationBootstrapRepository,
     ) -> AuthorizationBootstrapService {
-        AuthorizationBootstrapService::new(&settings, Arc::new(repository))
+        AuthorizationBootstrapService::new(
+            &settings,
+            Arc::new(repository),
+            Arc::new(MockAuthorizationRepository::new()),
+        )
+    }
+
+    fn service_with_authorization_repository(
+        authorization_repository: MockAuthorizationRepository,
+    ) -> AuthorizationBootstrapService {
+        AuthorizationBootstrapService::new(
+            &valid_settings(),
+            Arc::new(MockAuthorizationBootstrapRepository::new()),
+            Arc::new(authorization_repository),
+        )
     }
 
     #[test]
@@ -462,5 +498,85 @@ mod tests {
         let result = service(valid_settings(), repository).bootstrap().await;
 
         assert!(result.is_ok());
+    }
+
+    #[tokio::test]
+    async fn should_get_system_roles() {
+        let mut repository = MockAuthorizationRepository::new();
+
+        let super_admin = Role::new(RoleName::new(SUPER_ADMIN_ROLE_NAME).unwrap(), vec![]);
+        let anyone = Role::new(RoleName::new(ANYONE_ROLE_NAME).unwrap(), vec![]);
+
+        let super_admin_id = super_admin.id();
+        let anyone_id = anyone.id();
+
+        repository
+            .expect_get_role_by_name()
+            .withf(|name| name.as_str() == SUPER_ADMIN_ROLE_NAME)
+            .times(1)
+            .return_once(move |_| Ok(super_admin));
+
+        repository
+            .expect_get_role_by_name()
+            .withf(|name| name.as_str() == ANYONE_ROLE_NAME)
+            .times(1)
+            .return_once(move |_| Ok(anyone));
+
+        let service = service_with_authorization_repository(repository);
+
+        let roles = service.system_roles().await.unwrap();
+
+        assert_eq!(roles.super_admin, super_admin_id);
+        assert_eq!(roles.anyone, anyone_id);
+    }
+
+    #[tokio::test]
+    async fn should_propagate_super_admin_lookup_error() {
+        let mut repository = MockAuthorizationRepository::new();
+
+        repository
+            .expect_get_role_by_name()
+            .withf(|name| name.as_str() == SUPER_ADMIN_ROLE_NAME)
+            .times(1)
+            .return_once(|_| {
+                Err(Error::InternalError(anyhow::anyhow!(
+                    "super-admin lookup failed"
+                )))
+            });
+
+        let service = service_with_authorization_repository(repository);
+
+        let result = service.system_roles().await;
+
+        assert!(matches!(result, Err(Error::InternalError(_))));
+    }
+
+    #[tokio::test]
+    async fn should_propagate_anyone_lookup_error() {
+        let mut repository = MockAuthorizationRepository::new();
+
+        let super_admin = Role::new(RoleName::new(SUPER_ADMIN_ROLE_NAME).unwrap(), vec![]);
+
+        repository
+            .expect_get_role_by_name()
+            .withf(|name| name.as_str() == SUPER_ADMIN_ROLE_NAME)
+            .times(1)
+            .return_once(move |_| Ok(super_admin));
+
+        repository
+            .expect_get_role_by_name()
+            .withf(|name| name.as_str() == ANYONE_ROLE_NAME)
+            .times(1)
+            .return_once(|_| {
+                Err(Error::InternalError(anyhow::anyhow!(
+                    "anyone lookup failed"
+                )))
+            });
+
+        let service = service_with_authorization_repository(repository);
+
+        let result = service.system_roles().await;
+
+        assert!(matches!(result, Err(Error::InternalError(_))));
     }
 }

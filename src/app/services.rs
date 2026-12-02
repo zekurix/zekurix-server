@@ -47,6 +47,7 @@ impl Services {
         let authorization_bootstrap = AuthorizationBootstrapService::new(
             &settings.authorization.bootstrap,
             repositories.authorization_bootstrap.clone(),
+            repositories.authorization.clone(),
         );
         authorization_bootstrap.bootstrap().await?;
 

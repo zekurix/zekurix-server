@@ -163,6 +163,35 @@ impl AuthorizationRepository for PostgresAuthorizationRepository {
     }
 
     #[instrument(skip(self), level = "info", ret, err(level = "info"))]
+    async fn get_role_by_name(&self, name: &RoleName) -> Result<Role> {
+        let (id, permissions) = sqlx::query_as::<_, (RoleId, Vec<String>)>(
+            r#"
+            SELECT
+                r.id,
+                COALESCE(
+                    ARRAY_AGG(rp.permission ORDER BY rp.permission)
+                        FILTER (WHERE rp.permission IS NOT NULL),
+                    ARRAY[]::TEXT[]
+                )
+            FROM roles AS r
+            LEFT JOIN role_permissions AS rp ON rp.role_id = r.id
+            WHERE r.name = $1
+            GROUP BY r.id
+            "#,
+        )
+        .bind(name)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(|err| {
+            error!(role_name = %name, error = ?err, "failed to get role by name");
+            Error::InternalError(err.into())
+        })?
+        .ok_or_else(|| Error::InternalError(anyhow::anyhow!("role '{name}' not found")))?;
+
+        Self::role_from_persisted(id, name.as_str().to_string(), permissions)
+    }
+
+    #[instrument(skip(self), level = "info", ret, err(level = "info"))]
     async fn list_roles(&self, filter: &RoleFilter, pagination: Pagination) -> Result<Page<Role>> {
         let total = sqlx::query_scalar::<_, i64>(
             "SELECT COUNT(*) FROM roles WHERE ($1::TEXT IS NULL OR name = $1)",

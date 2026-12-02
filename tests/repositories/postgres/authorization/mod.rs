@@ -2,6 +2,7 @@ mod assign_role_to_user;
 mod create_role;
 mod delete_role;
 mod get_role;
+mod get_role_by_name;
 mod harness;
 mod list_permissions;
 mod list_roles;

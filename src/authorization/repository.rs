@@ -5,7 +5,7 @@ use crate::router::{Page, Pagination};
 use crate::user::UserId;
 
 use super::Permission;
-use super::role::{Role, RoleFilter, RoleId, RoleSummary};
+use super::role::{Role, RoleFilter, RoleId, RoleName, RoleSummary};
 
 #[cfg_attr(test, mockall::automock)]
 #[async_trait]
@@ -13,6 +13,7 @@ pub trait AuthorizationRepository: Send + Sync {
     async fn list_permissions(&self) -> Result<Vec<Permission>>;
     async fn create_role(&self, role: Role) -> Result<Role>;
     async fn get_role(&self, id: RoleId) -> Result<Role>;
+    async fn get_role_by_name(&self, name: &RoleName) -> Result<Role>;
     async fn list_roles(&self, filter: &RoleFilter, pagination: Pagination) -> Result<Page<Role>>;
     async fn update_role(&self, role: Role) -> Result<Role>;
     async fn delete_role(&self, id: RoleId) -> Result<()>;
