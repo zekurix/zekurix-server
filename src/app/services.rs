@@ -51,7 +51,10 @@ impl Services {
         );
         authorization_bootstrap.bootstrap().await?;
 
-        let authorization = AuthorizationService::new(repositories.authorization.clone())?;
+        let authorization = AuthorizationService::new(
+            repositories.authorization.clone(),
+            authorization_bootstrap.builtin_roles().await?,
+        )?;
 
         Ok(Self {
             openapi,

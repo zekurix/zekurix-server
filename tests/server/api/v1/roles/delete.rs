@@ -11,7 +11,8 @@ use crate::server::problem::{
 };
 
 use super::fixtures::create_role;
-use super::requests::{delete_role, get_role};
+use super::models::RolesResponse;
+use super::requests::{delete_role, get_role, list_roles};
 
 #[tokio::test]
 async fn should_delete_role() {
@@ -25,6 +26,27 @@ async fn should_delete_role() {
     let response = get_role(&harness, &role.id, "admin").await;
 
     assert_role_not_found(&response);
+}
+
+#[tokio::test]
+async fn should_reject_deleting_builtin_roles() {
+    let harness = TestHarness::new().await;
+
+    let response = list_roles(&harness, None, "admin").await;
+    response.assert_status_ok();
+    let roles: RolesResponse = response.json();
+
+    for name in ["super-admin", "anyone"] {
+        let role = roles
+            .roles
+            .iter()
+            .find(|role| role.name == name)
+            .expect("Built-in role should exist");
+
+        let response = delete_role(&harness, &role.id, "admin").await;
+
+        assert_http_forbidden(&response);
+    }
 }
 
 #[tokio::test]
