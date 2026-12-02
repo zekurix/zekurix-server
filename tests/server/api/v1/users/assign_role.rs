@@ -1,7 +1,7 @@
 use axum::http::StatusCode;
 use uuid::Uuid;
 
-use crate::server::api::v1::roles::fixtures::create_role;
+use crate::server::api::v1::roles::fixtures::{create_role, get_role_by_name};
 use crate::server::harness::TestHarness;
 use crate::server::problem::{
     assert_http_forbidden, assert_http_unauthorized, assert_role_not_found, assert_user_not_found,
@@ -22,6 +22,28 @@ async fn should_assign_role_to_user() {
     let response = assign_role(&harness, &user.id, &role.id, "admin").await;
 
     response.assert_status(StatusCode::NO_CONTENT);
+}
+
+#[tokio::test]
+async fn should_assign_super_admin_role_to_user() {
+    let harness = TestHarness::new().await;
+    let user = create_user(&harness, "Alice").await;
+    let role = get_role_by_name(&harness, "super-admin").await;
+
+    let response = assign_role(&harness, &user.id, &role.id, "admin").await;
+
+    response.assert_status(StatusCode::NO_CONTENT);
+}
+
+#[tokio::test]
+async fn should_reject_assigning_anyone_role() {
+    let harness = TestHarness::new().await;
+    let user = create_user(&harness, "Alice").await;
+    let role = get_role_by_name(&harness, "anyone").await;
+
+    let response = assign_role(&harness, &user.id, &role.id, "admin").await;
+
+    assert_http_forbidden(&response);
 }
 
 #[tokio::test]

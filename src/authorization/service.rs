@@ -84,6 +84,10 @@ impl AuthorizationService {
         target_user_id: UserId,
         role_id: RoleId,
     ) -> Result<()> {
+        if role_id == self.builtin_roles.anyone {
+            return Err(Error::Forbidden);
+        }
+
         let role = self.repository.get_role(role_id).await?;
         self.ensure_user_has_permissions(actor_id, role.permissions())
             .await?;
@@ -93,6 +97,10 @@ impl AuthorizationService {
     }
 
     pub async fn unassign_role_from_user(&self, user_id: UserId, role_id: RoleId) -> Result<()> {
+        if role_id == self.builtin_roles.anyone {
+            return Err(Error::Forbidden);
+        }
+
         self.repository
             .unassign_role_from_user(user_id, role_id)
             .await
@@ -501,7 +509,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn should_forbid_deleting_builtin_roles() {
+    async fn should_reject_deleting_builtin_roles() {
         let super_admin_id = RoleId::new();
         let anyone_id = RoleId::new();
         let mut repository = MockAuthorizationRepository::new();
@@ -612,6 +620,32 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn should_reject_assigning_anyone_role() {
+        let actor_id = UserId::new();
+        let target_user_id = UserId::new();
+        let anyone_id = RoleId::new();
+
+        let mut repository = MockAuthorizationRepository::new();
+        repository.expect_get_role().times(0);
+        repository.expect_assign_role_to_user().times(0);
+
+        let service = AuthorizationService::new(
+            Arc::new(repository),
+            BuiltinRoles {
+                super_admin: RoleId::new(),
+                anyone: anyone_id,
+            },
+        )
+        .unwrap();
+
+        let result = service
+            .assign_role_to_user(actor_id, target_user_id, anyone_id)
+            .await;
+
+        assert!(matches!(result, Err(Error::Forbidden)));
+    }
+
+    #[tokio::test]
     async fn should_reject_assigning_role_with_permissions_the_user_does_not_have() {
         let actor_id = UserId::new();
         let target_user_id = UserId::new();
@@ -689,6 +723,28 @@ mod tests {
             .unassign_role_from_user(user_id, role_id)
             .await
             .unwrap();
+    }
+
+    #[tokio::test]
+    async fn should_reject_unassigning_anyone_role() {
+        let user_id = UserId::new();
+        let anyone_id = RoleId::new();
+
+        let mut repository = MockAuthorizationRepository::new();
+        repository.expect_unassign_role_from_user().times(0);
+
+        let service = AuthorizationService::new(
+            Arc::new(repository),
+            BuiltinRoles {
+                super_admin: RoleId::new(),
+                anyone: anyone_id,
+            },
+        )
+        .unwrap();
+
+        let result = service.unassign_role_from_user(user_id, anyone_id).await;
+
+        assert!(matches!(result, Err(Error::Forbidden)));
     }
 
     #[tokio::test]
