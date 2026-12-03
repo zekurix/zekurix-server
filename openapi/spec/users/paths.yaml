@@ -301,7 +301,8 @@ paths:
         Assigns the specified role to the user. Requires the `roles:assign` permission.
         The role's permissions must all be included in the caller's effective permissions;
         otherwise, the request fails with 403 Forbidden, preventing privilege escalation.
-        Repeating the request has no additional effect.
+        The built-in `anyone` role cannot be assigned. Repeating the request has no additional
+        effect.
       operationId: assignRoleToUser
 
       parameters:
@@ -342,7 +343,7 @@ paths:
         Unassigns the specified role from the specified user. Requires the
         `roles:unassign` permission. This operation is idempotent: if both the user
         and role exist, a `204 No Content` response is returned even if the role is
-        not assigned to the user.
+        not assigned to the user. The built-in `anyone` role cannot be unassigned.
       operationId: unassignRoleFromUser
 
       parameters:

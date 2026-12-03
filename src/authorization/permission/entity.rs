@@ -13,6 +13,8 @@ pub enum Permission {
     RolesRead,
     #[serde(rename = "roles:update")]
     RolesUpdate,
+    #[serde(rename = "roles:anyone:update")]
+    RolesAnyoneUpdate,
     #[serde(rename = "roles:delete")]
     RolesDelete,
     #[serde(rename = "roles:assign")]
@@ -33,6 +35,7 @@ impl Permission {
             Self::RolesCreate => "roles:create",
             Self::RolesRead => "roles:read",
             Self::RolesUpdate => "roles:update",
+            Self::RolesAnyoneUpdate => "roles:anyone:update",
             Self::RolesDelete => "roles:delete",
             Self::RolesAssign => "roles:assign",
             Self::RolesUnassign => "roles:unassign",
@@ -57,6 +60,7 @@ impl FromStr for Permission {
             "roles:create" => Ok(Self::RolesCreate),
             "roles:read" => Ok(Self::RolesRead),
             "roles:update" => Ok(Self::RolesUpdate),
+            "roles:anyone:update" => Ok(Self::RolesAnyoneUpdate),
             "roles:delete" => Ok(Self::RolesDelete),
             "roles:assign" => Ok(Self::RolesAssign),
             "roles:unassign" => Ok(Self::RolesUnassign),
@@ -73,10 +77,11 @@ mod tests {
     use super::*;
     use std::str::FromStr;
 
-    const PERMISSIONS: [(Permission, &str); 9] = [
+    const PERMISSIONS: [(Permission, &str); 10] = [
         (Permission::RolesCreate, "roles:create"),
         (Permission::RolesRead, "roles:read"),
         (Permission::RolesUpdate, "roles:update"),
+        (Permission::RolesAnyoneUpdate, "roles:anyone:update"),
         (Permission::RolesDelete, "roles:delete"),
         (Permission::RolesAssign, "roles:assign"),
         (Permission::RolesUnassign, "roles:unassign"),

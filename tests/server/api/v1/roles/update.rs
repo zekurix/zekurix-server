@@ -11,7 +11,7 @@ use crate::server::problem::{
     assert_permission_duplicate, assert_role_already_exists, assert_role_not_found,
 };
 
-use super::fixtures::create_role;
+use super::fixtures::{create_role, get_role_by_name};
 use super::models::RoleResponse;
 use super::requests::{get_role, update_role};
 
@@ -65,6 +65,88 @@ async fn should_update_role_without_permissions() {
 
     let fetched: RoleResponse = response.json();
     assert_eq!(fetched, updated);
+}
+
+#[tokio::test]
+async fn should_reject_updating_super_admin_role() {
+    let harness = TestHarness::new().await;
+    let role = get_role_by_name(&harness, "super-admin").await;
+
+    let body = json!({
+        "name": "super-admin",
+        "permissions": [],
+    });
+
+    let response = update_role(&harness, &role.id, body, "admin").await;
+
+    assert_http_forbidden(&response);
+}
+
+#[tokio::test]
+async fn should_reject_changing_anyone_role_name() {
+    let harness = TestHarness::new().await;
+    let role = get_role_by_name(&harness, "anyone").await;
+
+    let body = json!({
+        "name": "everyone",
+        "permissions": [],
+    });
+
+    let response = update_role(&harness, &role.id, body, "admin").await;
+
+    assert_http_forbidden(&response);
+}
+
+#[tokio::test]
+async fn should_update_anyone_role_for_user_with_required_permissions() {
+    let harness = TestHarness::new().await;
+    let role = get_role_by_name(&harness, "anyone").await;
+
+    let body = json!({
+        "name": "anyone",
+        "permissions": [],
+    });
+
+    let response = update_role(&harness, &role.id, body, "admin").await;
+
+    response.assert_status_ok();
+
+    let updated: RoleResponse = response.json();
+    assert_eq!(updated.id, role.id);
+    assert_eq!(updated.name, "anyone");
+    assert!(updated.permissions.is_empty());
+}
+
+#[tokio::test]
+async fn should_require_roles_anyone_update_permission_to_update_anyone_role() {
+    let harness = TestHarness::new().await;
+    let role = get_role_by_name(&harness, "anyone").await;
+    let actor = create_user_with_only_permission(&harness, "roles:update").await;
+
+    let body = json!({
+        "name": "anyone",
+        "permissions": [],
+    });
+
+    let response = update_role(&harness, &role.id, body, &actor).await;
+
+    assert_http_forbidden(&response);
+}
+
+#[tokio::test]
+async fn should_require_roles_update_permission_to_update_anyone_role() {
+    let harness = TestHarness::new().await;
+    let role = get_role_by_name(&harness, "anyone").await;
+    let actor = create_user_with_only_permission(&harness, "roles:anyone:update").await;
+
+    let body = json!({
+        "name": "anyone",
+        "permissions": [],
+    });
+
+    let response = update_role(&harness, &role.id, body, &actor).await;
+
+    assert_http_forbidden(&response);
 }
 
 #[tokio::test]

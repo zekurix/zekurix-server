@@ -60,14 +60,27 @@ impl AuthorizationService {
         name: RoleName,
         permissions: Vec<Permission>,
     ) -> Result<Role> {
+        if id == self.builtin_roles.super_admin.id() {
+            return Err(Error::Forbidden);
+        }
+
+        if id == self.builtin_roles.anyone.id() {
+            if name.as_str() != self.builtin_roles.anyone.name().as_str() {
+                return Err(Error::Forbidden);
+            }
+            self.ensure_user_has_permissions(actor_id, &[Permission::RolesAnyoneUpdate])
+                .await?;
+        }
+
         let role = Role::try_from_parts(id, name, permissions)?;
         self.ensure_user_has_permissions(actor_id, role.permissions())
             .await?;
+
         self.repository.update_role(role).await
     }
 
     pub async fn delete_role(&self, id: RoleId) -> Result<()> {
-        if id == self.builtin_roles.super_admin || id == self.builtin_roles.anyone {
+        if id == self.builtin_roles.super_admin.id() || id == self.builtin_roles.anyone.id() {
             return Err(Error::Forbidden);
         }
 
@@ -84,7 +97,7 @@ impl AuthorizationService {
         target_user_id: UserId,
         role_id: RoleId,
     ) -> Result<()> {
-        if role_id == self.builtin_roles.anyone {
+        if role_id == self.builtin_roles.anyone.id() {
             return Err(Error::Forbidden);
         }
 
@@ -97,7 +110,7 @@ impl AuthorizationService {
     }
 
     pub async fn unassign_role_from_user(&self, user_id: UserId, role_id: RoleId) -> Result<()> {
-        if role_id == self.builtin_roles.anyone {
+        if role_id == self.builtin_roles.anyone.id() {
             return Err(Error::Forbidden);
         }
 
@@ -149,8 +162,8 @@ mod tests {
         AuthorizationService::new(
             Arc::new(repository),
             BuiltinRoles {
-                super_admin: RoleId::new(),
-                anyone: RoleId::new(),
+                super_admin: Role::new(RoleName::new("super-admin").unwrap(), vec![]),
+                anyone: Role::new(RoleName::new("anyone").unwrap(), vec![]),
             },
         )
         .unwrap()
@@ -429,6 +442,169 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn should_reject_updating_super_admin_role() {
+        let actor_id = UserId::new();
+        let super_admin = Role::new(RoleName::new("super-admin").unwrap(), vec![]);
+        let id = super_admin.id();
+        let anyone = Role::new(RoleName::new("anyone").unwrap(), vec![]);
+
+        let mut repository = MockAuthorizationRepository::new();
+        repository.expect_list_user_permissions().times(0);
+        repository.expect_update_role().times(0);
+
+        let service = AuthorizationService::new(
+            Arc::new(repository),
+            BuiltinRoles {
+                super_admin,
+                anyone,
+            },
+        )
+        .unwrap();
+
+        let result = service
+            .update_role(actor_id, id, RoleName::new("editor").unwrap(), vec![])
+            .await;
+
+        assert!(matches!(result, Err(Error::Forbidden)));
+    }
+
+    #[tokio::test]
+    async fn should_reject_changing_anyone_role_name() {
+        let actor_id = UserId::new();
+        let super_admin = Role::new(RoleName::new("super-admin").unwrap(), vec![]);
+        let anyone = Role::new(RoleName::new("anyone").unwrap(), vec![]);
+        let id = anyone.id();
+
+        let mut repository = MockAuthorizationRepository::new();
+        repository.expect_list_user_permissions().times(0);
+        repository.expect_update_role().times(0);
+
+        let service = AuthorizationService::new(
+            Arc::new(repository),
+            BuiltinRoles {
+                super_admin,
+                anyone,
+            },
+        )
+        .unwrap();
+
+        let result = service
+            .update_role(actor_id, id, RoleName::new("public").unwrap(), vec![])
+            .await;
+
+        assert!(matches!(result, Err(Error::Forbidden)));
+    }
+
+    #[tokio::test]
+    async fn should_require_anyone_update_permission_to_update_anyone_role() {
+        let actor_id = UserId::new();
+        let super_admin = Role::new(RoleName::new("super-admin").unwrap(), vec![]);
+        let anyone = Role::new(RoleName::new("anyone").unwrap(), vec![]);
+        let id = anyone.id();
+
+        let mut repository = MockAuthorizationRepository::new();
+        repository
+            .expect_list_user_permissions()
+            .withf(move |actual_user_id| *actual_user_id == actor_id)
+            .times(1)
+            .return_once(|_| Ok(vec![Permission::RolesUpdate]));
+        repository.expect_update_role().times(0);
+
+        let service = AuthorizationService::new(
+            Arc::new(repository),
+            BuiltinRoles {
+                super_admin,
+                anyone,
+            },
+        )
+        .unwrap();
+
+        let result = service
+            .update_role(actor_id, id, RoleName::new("anyone").unwrap(), vec![])
+            .await;
+
+        assert!(matches!(result, Err(Error::Forbidden)));
+    }
+
+    #[tokio::test]
+    async fn should_propagate_anyone_update_permission_error() {
+        let actor_id = UserId::new();
+        let super_admin = Role::new(RoleName::new("super-admin").unwrap(), vec![]);
+        let anyone = Role::new(RoleName::new("anyone").unwrap(), vec![]);
+        let id = anyone.id();
+
+        let mut repository = MockAuthorizationRepository::new();
+        repository
+            .expect_list_user_permissions()
+            .withf(move |actual_user_id| *actual_user_id == actor_id)
+            .times(1)
+            .return_once(|_| Err(Error::InternalError(anyhow::anyhow!("error"))));
+        repository.expect_update_role().times(0);
+
+        let service = AuthorizationService::new(
+            Arc::new(repository),
+            BuiltinRoles {
+                super_admin,
+                anyone,
+            },
+        )
+        .unwrap();
+
+        let result = service
+            .update_role(actor_id, id, RoleName::new("anyone").unwrap(), vec![])
+            .await;
+
+        assert!(matches!(result, Err(Error::InternalError(_))));
+    }
+
+    #[tokio::test]
+    async fn should_update_anyone_role_with_required_permissions() {
+        let actor_id = UserId::new();
+        let super_admin = Role::new(RoleName::new("super-admin").unwrap(), vec![]);
+        let anyone = Role::new(RoleName::new("anyone").unwrap(), vec![]);
+        let id = anyone.id();
+        let permissions = vec![Permission::RolesRead];
+        let expected_name = RoleName::new("anyone").unwrap();
+        let expected_permissions = permissions.clone();
+        let expected_name_for_match = expected_name.clone();
+        let expected_permissions_for_match = expected_permissions.clone();
+
+        let mut repository = MockAuthorizationRepository::new();
+        repository
+            .expect_list_user_permissions()
+            .withf(move |actual_user_id| *actual_user_id == actor_id)
+            .times(2)
+            .returning(|_| Ok(vec![Permission::RolesAnyoneUpdate, Permission::RolesRead]));
+        repository
+            .expect_update_role()
+            .withf(move |role| {
+                role.id() == id
+                    && role.name() == &expected_name_for_match
+                    && role.permissions() == expected_permissions_for_match.as_slice()
+            })
+            .times(1)
+            .return_once(Ok);
+
+        let service = AuthorizationService::new(
+            Arc::new(repository),
+            BuiltinRoles {
+                super_admin,
+                anyone,
+            },
+        )
+        .unwrap();
+
+        let role = service
+            .update_role(actor_id, id, expected_name.clone(), permissions)
+            .await
+            .unwrap();
+
+        assert_eq!(role.id(), id);
+        assert_eq!(role.name(), &expected_name);
+        assert_eq!(role.permissions(), &[Permission::RolesRead]);
+    }
+
+    #[tokio::test]
     async fn should_reject_duplicate_permissions_when_updating_role() {
         let actor_id = UserId::new();
         let id = RoleId::new();
@@ -510,15 +686,17 @@ mod tests {
 
     #[tokio::test]
     async fn should_reject_deleting_builtin_roles() {
-        let super_admin_id = RoleId::new();
-        let anyone_id = RoleId::new();
+        let super_admin = Role::new(RoleName::new("super-admin").unwrap(), vec![]);
+        let super_admin_id = super_admin.id();
+        let anyone = Role::new(RoleName::new("anyone").unwrap(), vec![]);
+        let anyone_id = anyone.id();
         let mut repository = MockAuthorizationRepository::new();
         repository.expect_delete_role().times(0);
         let service = AuthorizationService::new(
             Arc::new(repository),
             BuiltinRoles {
-                super_admin: super_admin_id,
-                anyone: anyone_id,
+                super_admin,
+                anyone,
             },
         )
         .unwrap();
@@ -623,7 +801,9 @@ mod tests {
     async fn should_reject_assigning_anyone_role() {
         let actor_id = UserId::new();
         let target_user_id = UserId::new();
-        let anyone_id = RoleId::new();
+        let super_admin = Role::new(RoleName::new("super-admin").unwrap(), vec![]);
+        let anyone = Role::new(RoleName::new("anyone").unwrap(), vec![]);
+        let anyone_id = anyone.id();
 
         let mut repository = MockAuthorizationRepository::new();
         repository.expect_get_role().times(0);
@@ -632,8 +812,8 @@ mod tests {
         let service = AuthorizationService::new(
             Arc::new(repository),
             BuiltinRoles {
-                super_admin: RoleId::new(),
-                anyone: anyone_id,
+                super_admin,
+                anyone,
             },
         )
         .unwrap();
@@ -728,7 +908,9 @@ mod tests {
     #[tokio::test]
     async fn should_reject_unassigning_anyone_role() {
         let user_id = UserId::new();
-        let anyone_id = RoleId::new();
+        let super_admin = Role::new(RoleName::new("super-admin").unwrap(), vec![]);
+        let anyone = Role::new(RoleName::new("anyone").unwrap(), vec![]);
+        let anyone_id = anyone.id();
 
         let mut repository = MockAuthorizationRepository::new();
         repository.expect_unassign_role_from_user().times(0);
@@ -736,8 +918,8 @@ mod tests {
         let service = AuthorizationService::new(
             Arc::new(repository),
             BuiltinRoles {
-                super_admin: RoleId::new(),
-                anyone: anyone_id,
+                super_admin,
+                anyone,
             },
         )
         .unwrap();

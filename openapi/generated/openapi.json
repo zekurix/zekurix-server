@@ -357,7 +357,7 @@
           "roles"
         ],
         "summary": "Update a role.",
-        "description": "Replaces the name and permission set of the role identified by the provided ID. Requires the `roles:update` permission. The updated role's permissions must all be included in the caller's effective permissions; otherwise, the request fails with 403 Forbidden, preventing privilege escalation.",
+        "description": "Replaces the name and permission set of the role identified by the provided ID. Requires the `roles:update` permission. The updated role's permissions must all be included in the caller's effective permissions; otherwise, the request fails with 403 Forbidden, preventing privilege escalation. The built-in `super-admin` role cannot be modified. The built-in `anyone` role's name cannot be changed; updating this role requires both the `roles:update` and `roles:anyone:update` permissions.",
         "operationId": "updateRole",
         "parameters": [
           {
@@ -439,7 +439,7 @@
           "roles"
         ],
         "summary": "Delete a role.",
-        "description": "Deletes the role identified by the provided ID. Requires the `roles:delete` permission.",
+        "description": "Deletes the role identified by the provided ID. Requires the `roles:delete` permission. The built-in `super-admin` and `anyone` roles cannot be deleted.",
         "operationId": "deleteRole",
         "parameters": [
           {
@@ -847,7 +847,7 @@
           "users"
         ],
         "summary": "Assign a role to a user.",
-        "description": "Assigns the specified role to the user. Requires the `roles:assign` permission. The role's permissions must all be included in the caller's effective permissions; otherwise, the request fails with 403 Forbidden, preventing privilege escalation. Repeating the request has no additional effect.",
+        "description": "Assigns the specified role to the user. Requires the `roles:assign` permission. The role's permissions must all be included in the caller's effective permissions; otherwise, the request fails with 403 Forbidden, preventing privilege escalation. The built-in `anyone` role cannot be assigned. Repeating the request has no additional effect.",
         "operationId": "assignRoleToUser",
         "parameters": [
           {
@@ -894,7 +894,7 @@
           "users"
         ],
         "summary": "Unassign a role from a user.",
-        "description": "Unassigns the specified role from the specified user. Requires the `roles:unassign` permission. This operation is idempotent: if both the user and role exist, a `204 No Content` response is returned even if the role is not assigned to the user.",
+        "description": "Unassigns the specified role from the specified user. Requires the `roles:unassign` permission. This operation is idempotent: if both the user and role exist, a `204 No Content` response is returned even if the role is not assigned to the user. The built-in `anyone` role cannot be unassigned.",
         "operationId": "unassignRoleFromUser",
         "parameters": [
           {
@@ -1167,6 +1167,7 @@
           "roles:create",
           "roles:read",
           "roles:update",
+          "roles:anyone:update",
           "roles:delete",
           "roles:assign",
           "roles:unassign",
@@ -1213,6 +1214,7 @@
             "roles:create",
             "roles:read",
             "roles:update",
+            "roles:anyone:update",
             "roles:delete",
             "roles:assign",
             "roles:unassign",

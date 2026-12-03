@@ -1,7 +1,7 @@
-use crate::authorization::RoleId;
+use crate::authorization::Role;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BuiltinRoles {
-    pub super_admin: RoleId,
-    pub anyone: RoleId,
+    pub super_admin: Role,
+    pub anyone: Role,
 }
