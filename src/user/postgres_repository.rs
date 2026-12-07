@@ -22,11 +22,13 @@ impl PostgresUserRepository {
 impl UserRepository for PostgresUserRepository {
     #[instrument(skip(self), level = "info", ret, err(level = "info"))]
     async fn create(&self, user: User, identity: Identity) -> Result<User> {
+        // Begin the atomic transaction
         let mut tx = self.pool.begin().await.map_err(|err| {
             error!(error = ?err, "failed to start transaction");
             Error::InternalError(err.into())
         })?;
 
+        // Insert new user in users table
         sqlx::query("INSERT INTO users (id) VALUES ($1)")
             .bind(user.id)
             .execute(&mut *tx)
@@ -36,6 +38,7 @@ impl UserRepository for PostgresUserRepository {
                 Error::InternalError(err.into())
             })?;
 
+        // Insert the new identity for the newly created user
         let result = sqlx::query(
             "INSERT INTO identities (issuer, subject, user_id) VALUES ($1, $2, $3) ON CONFLICT (issuer, subject) DO NOTHING",
         )
@@ -53,6 +56,26 @@ impl UserRepository for PostgresUserRepository {
             return Err(Error::IdentityAlreadyExists(identity));
         }
 
+        // Assign the anyone role to the newly created user
+        let result = sqlx::query(
+            "INSERT INTO user_roles (user_id, role_id) SELECT $1, id FROM roles WHERE name = 'anyone'",
+        )
+        .bind(user.id)
+        .execute(&mut *tx)
+        .await
+        .map_err(|err| {
+            error!(error = ?err, "failed to assign anyone role");
+            Error::InternalError(err.into())
+        })?;
+
+        if result.rows_affected() != 1 {
+            error!("anyone role not found");
+            return Err(Error::InternalError(anyhow::anyhow!(
+                "anyone role not found"
+            )));
+        }
+
+        // Commit the atomic transaction
         tx.commit().await.map_err(|err| {
             error!(error = ?err, "failed to commit transaction");
             Error::InternalError(err.into())

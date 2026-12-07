@@ -17,6 +17,7 @@ use super::requests::{assign_role, list_user_roles, unassign_role};
 #[tokio::test]
 async fn should_unassign_role_from_user() {
     let harness = TestHarness::new().await;
+    let anyone = get_role_by_name(&harness, "anyone").await;
     let user = create_user(&harness, "Alice").await;
     let role = create_role(&harness, "reader", &[]).await;
 
@@ -32,7 +33,12 @@ async fn should_unassign_role_from_user() {
 
     response.assert_status_ok();
     response.assert_json(&json!({
-        "roles": []
+        "roles": [
+            {
+                "id": anyone.id,
+                "name": anyone.name,
+            }
+        ]
     }));
 }
 
@@ -116,6 +122,7 @@ async fn should_require_authentication_to_unassign_role() {
 #[tokio::test]
 async fn should_unassign_role_for_user_with_only_roles_unassign_permission() {
     let harness = TestHarness::new().await;
+    let anyone = get_role_by_name(&harness, "anyone").await;
     let user = create_user(&harness, "Alice").await;
     let role = create_role(&harness, "reader", &[]).await;
     let actor = create_user_with_only_permission(&harness, "roles:unassign").await;
@@ -132,7 +139,12 @@ async fn should_unassign_role_for_user_with_only_roles_unassign_permission() {
 
     response.assert_status_ok();
     response.assert_json(&json!({
-        "roles": []
+        "roles": [
+            {
+                "id": anyone.id,
+                "name": anyone.name,
+            }
+        ]
     }));
 }
 

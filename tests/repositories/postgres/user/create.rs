@@ -8,7 +8,7 @@ use super::harness::TestHarness;
 
 #[tokio::test]
 async fn should_create_user() {
-    // Create a user with an identity and verify that both are persisted correctly.
+    // Create a user with an identity and verify that both are persisted and the anyone role is assigned.
     let harness = TestHarness::new().await;
     let (user, identity) = user_with_identity("test-issuer", "test-subject");
 
@@ -39,6 +39,19 @@ async fn should_create_user() {
     .unwrap();
 
     assert_eq!(persisted_identity, identity);
+
+    let assigned_roles = sqlx::query_scalar::<_, String>(
+        "SELECT r.name
+        FROM user_roles ur
+        JOIN roles r ON r.id = ur.role_id
+        WHERE ur.user_id = $1",
+    )
+    .bind(user.id)
+    .fetch_all(&harness.pool)
+    .await
+    .unwrap();
+
+    assert_eq!(assigned_roles, vec!["anyone"]);
 }
 
 #[tokio::test]
