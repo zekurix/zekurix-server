@@ -2,7 +2,7 @@ use axum::http::StatusCode;
 use serde_json::json;
 use uuid::Uuid;
 
-use crate::server::api::v1::roles::fixtures::create_role;
+use crate::server::api::v1::roles::fixtures::{create_role, get_role_by_name};
 use crate::server::harness::TestHarness;
 use crate::server::problem::{
     assert_http_forbidden, assert_http_unauthorized, assert_user_not_found,
@@ -17,6 +17,7 @@ use super::requests::{assign_role, list_user_roles};
 #[tokio::test]
 async fn should_list_roles_assigned_to_user() {
     let harness = TestHarness::new().await;
+    let anyone = get_role_by_name(&harness, "anyone").await;
     let user = create_user(&harness, "Alice").await;
 
     let reader = create_role(&harness, "reader", &[]).await;
@@ -36,6 +37,10 @@ async fn should_list_roles_assigned_to_user() {
     response.assert_json(&json!({
         "roles": [
             {
+                "id": anyone.id,
+                "name": anyone.name,
+            },
+            {
                 "id": reader.id,
                 "name": reader.name,
             },
@@ -48,15 +53,21 @@ async fn should_list_roles_assigned_to_user() {
 }
 
 #[tokio::test]
-async fn should_return_empty_list_when_user_has_no_roles() {
+async fn should_list_anyone_role_for_new_user() {
     let harness = TestHarness::new().await;
+    let anyone = get_role_by_name(&harness, "anyone").await;
     let user = create_user(&harness, "Alice").await;
 
     let response = list_user_roles(&harness, &user.id, "admin").await;
 
     response.assert_status_ok();
     response.assert_json(&json!({
-        "roles": []
+        "roles": [
+            {
+                "id": anyone.id,
+                "name": anyone.name,
+            }
+        ]
     }));
 }
 
@@ -86,19 +97,26 @@ async fn should_require_authentication_to_list_user_roles() {
 #[tokio::test]
 async fn should_list_own_roles_without_roles_read_permission() {
     let harness = TestHarness::new().await;
+    let anyone = get_role_by_name(&harness, "anyone").await;
     let user = create_user(&harness, "Alice").await;
 
     let response = list_user_roles(&harness, &user.id, "Alice").await;
 
     response.assert_status_ok();
     response.assert_json(&json!({
-        "roles": []
+        "roles": [
+            {
+                "id": anyone.id,
+                "name": anyone.name,
+            }
+        ]
     }));
 }
 
 #[tokio::test]
 async fn should_list_another_users_roles_for_user_with_only_roles_read_permission() {
     let harness = TestHarness::new().await;
+    let anyone = get_role_by_name(&harness, "anyone").await;
     let user = create_user(&harness, "Alice").await;
     let reader = create_role(&harness, "reader", &[]).await;
     assign_role(&harness, &user.id, &reader.id, "admin")
@@ -111,6 +129,10 @@ async fn should_list_another_users_roles_for_user_with_only_roles_read_permissio
     response.assert_status_ok();
     response.assert_json(&json!({
         "roles": [
+            {
+                "id": anyone.id,
+                "name": anyone.name,
+            },
             {
                 "id": reader.id,
                 "name": reader.name,

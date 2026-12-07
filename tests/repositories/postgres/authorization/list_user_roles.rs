@@ -11,7 +11,7 @@ use super::harness::TestHarness;
 #[tokio::test]
 async fn should_list_user_roles_ordered_by_name() {
     // Assign multiple roles to a user and verify that list_user_roles returns
-    // the assigned roles ordered by role name.
+    // all assigned roles, including anyone, ordered by role name.
     let harness = TestHarness::new().await;
 
     let (user, identity) = user_with_identity("test-issuer", "test-subject");
@@ -22,12 +22,19 @@ async fn should_list_user_roles_ordered_by_name() {
         .await
         .unwrap();
 
+    let anyone = harness
+        .repository
+        .get_role_by_name(&RoleName::new("anyone").unwrap())
+        .await
+        .unwrap();
+
     let first_role = Role::new(RoleName::new("alpha-role").unwrap(), vec![]);
     let second_role = Role::new(RoleName::new("beta-role").unwrap(), vec![]);
     let third_role = Role::new(RoleName::new("gamma-role").unwrap(), vec![]);
 
     let expected = vec![
         RoleSummary::from_parts(first_role.id(), first_role.name().clone()),
+        RoleSummary::from_parts(anyone.id(), anyone.name().clone()),
         RoleSummary::from_parts(second_role.id(), second_role.name().clone()),
         RoleSummary::from_parts(third_role.id(), third_role.name().clone()),
     ];
@@ -64,9 +71,9 @@ async fn should_list_user_roles_ordered_by_name() {
 }
 
 #[tokio::test]
-async fn should_return_empty_roles_for_user_without_roles() {
-    // Persist a user without any assigned role and verify that list_user_roles
-    // returns an empty collection rather than treating the user as missing.
+async fn should_return_anyone_role_for_new_user() {
+    // Persist a new user and verify that list_user_roles returns
+    // only the automatically assigned anyone role.
     let harness = TestHarness::new().await;
 
     let (user, identity) = user_with_identity("test-issuer", "test-subject");
@@ -77,9 +84,17 @@ async fn should_return_empty_roles_for_user_without_roles() {
         .await
         .unwrap();
 
+    let anyone = harness
+        .repository
+        .get_role_by_name(&RoleName::new("anyone").unwrap())
+        .await
+        .unwrap();
+
+    let expected = vec![RoleSummary::from_parts(anyone.id(), anyone.name().clone())];
+
     let roles = harness.repository.list_user_roles(user.id).await.unwrap();
 
-    assert!(roles.is_empty());
+    assert_eq!(roles, expected);
 }
 
 #[tokio::test]
