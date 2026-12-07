@@ -81,10 +81,13 @@ async fn should_list_builtin_roles() {
 
     let body: RolesResponse = response.json();
 
-    let names: Vec<_> = body.roles.iter().map(|role| role.name.as_str()).collect();
-
-    assert!(names.contains(&"super-admin"));
-    assert!(names.contains(&"anyone"));
+    for name in ["super-admin", "anyone"] {
+        assert!(
+            body.roles
+                .iter()
+                .any(|role| role.name == name && role.builtin)
+        );
+    }
 }
 
 #[tokio::test]
@@ -99,6 +102,8 @@ async fn should_filter_roles_by_exact_name() {
     response.assert_status_ok();
     let body: RolesResponse = response.json();
 
+    assert_eq!(body.roles.len(), 1);
+    assert!(!body.roles[0].builtin);
     assert_eq!(
         body.roles
             .into_iter()

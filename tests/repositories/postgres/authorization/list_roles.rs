@@ -34,16 +34,19 @@ async fn should_list_roles_with_permissions_ordered_by_role_id() {
         Role::from_parts(
             first_role.id(),
             first_role.name().clone(),
+            false,
             vec![Permission::RolesRead, Permission::RolesUpdate],
         ),
         Role::from_parts(
             second_role.id(),
             second_role.name().clone(),
+            false,
             vec![Permission::RolesCreate, Permission::RolesDelete],
         ),
         Role::from_parts(
             third_role.id(),
             third_role.name().clone(),
+            false,
             vec![Permission::RolesAssign, Permission::RolesUnassign],
         ),
     ]);
@@ -62,6 +65,13 @@ async fn should_list_roles_with_permissions_ordered_by_role_id() {
         .items;
 
     assert_eq!(roles, expected);
+    for name in ["super-admin", "anyone"] {
+        assert!(
+            roles
+                .iter()
+                .any(|role| role.name().as_str() == name && role.builtin())
+        );
+    }
 }
 
 #[tokio::test]
@@ -80,8 +90,8 @@ async fn should_list_roles_without_permissions() {
         .unwrap()
         .items;
     expected.extend([
-        Role::from_parts(first_role.id(), first_role.name().clone(), vec![]),
-        Role::from_parts(second_role.id(), second_role.name().clone(), vec![]),
+        Role::from_parts(first_role.id(), first_role.name().clone(), false, vec![]),
+        Role::from_parts(second_role.id(), second_role.name().clone(), false, vec![]),
     ]);
 
     harness.repository.create_role(second_role).await.unwrap();
@@ -121,6 +131,7 @@ async fn should_apply_limit_and_offset_when_listing_roles() {
         expected.push(Role::from_parts(
             role.id(),
             role.name().clone(),
+            false,
             role.permissions().to_vec(),
         ));
 
@@ -161,6 +172,7 @@ async fn should_filter_roles_by_exact_name() {
     let expected = Role::from_parts(
         matching_role.id(),
         matching_role.name().clone(),
+        false,
         matching_role.permissions().to_vec(),
     );
 

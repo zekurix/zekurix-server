@@ -32,6 +32,7 @@ async fn should_update_role_name_and_permissions() {
     let updated: RoleResponse = response.json();
     assert_eq!(updated.id, created.id);
     assert_eq!(updated.name, "editor");
+    assert!(!updated.builtin);
     assert_eq!(updated.permissions, vec!["roles:read", "roles:update"]);
 
     let response = get_role(&harness, &created.id, "admin").await;
@@ -114,6 +115,7 @@ async fn should_update_anyone_role_for_user_with_required_permissions() {
     let updated: RoleResponse = response.json();
     assert_eq!(updated.id, role.id);
     assert_eq!(updated.name, "anyone");
+    assert!(updated.builtin);
     assert!(updated.permissions.is_empty());
 }
 

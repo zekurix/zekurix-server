@@ -9,6 +9,7 @@ use super::{RoleId, RoleName};
 pub struct Role {
     id: RoleId,
     name: RoleName,
+    builtin: bool,
     permissions: Vec<Permission>,
 }
 
@@ -29,6 +30,7 @@ impl Role {
         Self {
             id: RoleId::new(),
             name,
+            builtin: false,
             permissions,
         }
     }
@@ -38,10 +40,16 @@ impl Role {
         Ok(Self::new(name, permissions))
     }
 
-    pub fn from_parts(id: RoleId, name: RoleName, permissions: Vec<Permission>) -> Self {
+    pub fn from_parts(
+        id: RoleId,
+        name: RoleName,
+        builtin: bool,
+        permissions: Vec<Permission>,
+    ) -> Self {
         Self {
             id,
             name,
+            builtin,
             permissions,
         }
     }
@@ -49,10 +57,11 @@ impl Role {
     pub fn try_from_parts(
         id: RoleId,
         name: RoleName,
+        builtin: bool,
         permissions: Vec<Permission>,
     ) -> Result<Self> {
         Self::validate_unique_permissions(&permissions)?;
-        Ok(Self::from_parts(id, name, permissions))
+        Ok(Self::from_parts(id, name, builtin, permissions))
     }
 
     pub fn id(&self) -> RoleId {
@@ -63,12 +72,16 @@ impl Role {
         &self.name
     }
 
+    pub fn builtin(&self) -> bool {
+        self.builtin
+    }
+
     pub fn permissions(&self) -> &[Permission] {
         &self.permissions
     }
 
-    pub fn into_parts(self) -> (RoleId, RoleName, Vec<Permission>) {
-        (self.id, self.name, self.permissions)
+    pub fn into_parts(self) -> (RoleId, RoleName, bool, Vec<Permission>) {
+        (self.id, self.name, self.builtin, self.permissions)
     }
 
     pub fn has_permission(&self, permission: Permission) -> bool {
@@ -93,6 +106,7 @@ mod tests {
 
         assert_ne!(role.id(), RoleId::nil());
         assert_eq!(role.name(), &name);
+        assert!(!role.builtin());
         assert_eq!(role.permissions(), permissions);
     }
 
@@ -105,6 +119,7 @@ mod tests {
 
         assert_ne!(role.id(), RoleId::nil());
         assert_eq!(role.name(), &name);
+        assert!(!role.builtin());
         assert_eq!(role.permissions(), permissions);
     }
 
@@ -134,10 +149,11 @@ mod tests {
         let name = role_name();
         let permissions = vec![Permission::RolesRead, Permission::RolesDelete];
 
-        let role = Role::from_parts(id, name.clone(), permissions.clone());
+        let role = Role::from_parts(id, name.clone(), true, permissions.clone());
 
         assert_eq!(role.id(), id);
         assert_eq!(role.name(), &name);
+        assert!(role.builtin());
         assert_eq!(role.permissions(), permissions);
     }
 
@@ -147,10 +163,11 @@ mod tests {
         let name = role_name();
         let permissions = vec![Permission::RolesRead, Permission::RolesDelete];
 
-        let role = Role::try_from_parts(id, name.clone(), permissions.clone()).unwrap();
+        let role = Role::try_from_parts(id, name.clone(), true, permissions.clone()).unwrap();
 
         assert_eq!(role.id(), id);
         assert_eq!(role.name(), &name);
+        assert!(role.builtin());
         assert_eq!(role.permissions(), permissions);
     }
 
@@ -159,6 +176,7 @@ mod tests {
         let result = Role::try_from_parts(
             RoleId::nil(),
             role_name(),
+            false,
             vec![Permission::RolesRead, Permission::RolesRead],
         );
 
@@ -182,11 +200,12 @@ mod tests {
         let name = role_name();
         let permissions = vec![Permission::RolesRead, Permission::RolesDelete];
 
-        let role = Role::from_parts(id, name.clone(), permissions.clone());
-        let (actual_id, actual_name, actual_permissions) = role.into_parts();
+        let role = Role::from_parts(id, name.clone(), true, permissions.clone());
+        let (actual_id, actual_name, actual_builtin, actual_permissions) = role.into_parts();
 
         assert_eq!(actual_id, id);
         assert_eq!(actual_name, name);
+        assert!(actual_builtin);
         assert_eq!(actual_permissions, permissions);
     }
 }

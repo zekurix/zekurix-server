@@ -1259,6 +1259,7 @@
         "required": [
           "id",
           "name",
+          "builtin",
           "permissions"
         ],
         "properties": {
@@ -1267,6 +1268,10 @@
           },
           "name": {
             "$ref": "#/components/schemas/RoleName"
+          },
+          "builtin": {
+            "description": "Whether the role is built into the system.",
+            "type": "boolean"
           },
           "permissions": {
             "$ref": "#/components/schemas/Permissions"
@@ -1330,6 +1335,7 @@
             {
               "id": "01a1c232-15fa-7748-9e58-26bcfe04c941",
               "name": "admin",
+              "builtin": false,
               "permissions": [
                 "roles:read",
                 "roles:create"
