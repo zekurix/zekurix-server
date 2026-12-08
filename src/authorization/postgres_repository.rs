@@ -19,7 +19,12 @@ impl PostgresAuthorizationRepository {
         Self { pool }
     }
 
-    fn role_from_persisted(id: RoleId, name: String, permissions: Vec<String>) -> Result<Role> {
+    fn role_from_persisted(
+        id: RoleId,
+        name: String,
+        builtin: bool,
+        permissions: Vec<String>,
+    ) -> Result<Role> {
         let name = RoleName::new(&name).map_err(|err| {
             error!(
                 role_id = %id,
@@ -44,7 +49,7 @@ impl PostgresAuthorizationRepository {
             })
             .collect::<Result<Vec<_>>>()?;
 
-        Ok(Role::from_parts(id, name, permissions))
+        Ok(Role::from_parts(id, name, builtin, permissions))
     }
 
     fn role_summary_from_persisted(id: RoleId, name: String) -> Result<RoleSummary> {
@@ -109,7 +114,7 @@ impl AuthorizationRepository for PostgresAuthorizationRepository {
         })?;
 
         if result.rows_affected() == 0 {
-            let (_, name, _) = role.into_parts();
+            let (_, name, _, _) = role.into_parts();
             return Err(Error::RoleAlreadyExists(name));
         }
 
@@ -135,10 +140,11 @@ impl AuthorizationRepository for PostgresAuthorizationRepository {
 
     #[instrument(skip(self), level = "info", ret, err(level = "info"))]
     async fn get_role(&self, id: RoleId) -> Result<Role> {
-        let (name, permissions) = sqlx::query_as::<_, (String, Vec<String>)>(
+        let (name, builtin, permissions) = sqlx::query_as::<_, (String, bool, Vec<String>)>(
             r#"
             SELECT
                 r.name,
+                r.builtin,
                 COALESCE(
                     ARRAY_AGG(rp.permission ORDER BY rp.permission)
                         FILTER (WHERE rp.permission IS NOT NULL),
@@ -159,15 +165,16 @@ impl AuthorizationRepository for PostgresAuthorizationRepository {
         })?
         .ok_or(Error::RoleNotFound(id))?;
 
-        Self::role_from_persisted(id, name, permissions)
+        Self::role_from_persisted(id, name, builtin, permissions)
     }
 
     #[instrument(skip(self), level = "info", ret, err(level = "info"))]
     async fn get_role_by_name(&self, name: &RoleName) -> Result<Role> {
-        let (id, permissions) = sqlx::query_as::<_, (RoleId, Vec<String>)>(
+        let (id, builtin, permissions) = sqlx::query_as::<_, (RoleId, bool, Vec<String>)>(
             r#"
             SELECT
                 r.id,
+                r.builtin,
                 COALESCE(
                     ARRAY_AGG(rp.permission ORDER BY rp.permission)
                         FILTER (WHERE rp.permission IS NOT NULL),
@@ -188,7 +195,7 @@ impl AuthorizationRepository for PostgresAuthorizationRepository {
         })?
         .ok_or_else(|| Error::InternalError(anyhow::anyhow!("role '{name}' not found")))?;
 
-        Self::role_from_persisted(id, name.as_str().to_string(), permissions)
+        Self::role_from_persisted(id, name.as_str().to_string(), builtin, permissions)
     }
 
     #[instrument(skip(self), level = "info", ret, err(level = "info"))]
@@ -204,11 +211,12 @@ impl AuthorizationRepository for PostgresAuthorizationRepository {
             Error::InternalError(err.into())
         })?;
 
-        let rows = sqlx::query_as::<_, (RoleId, String, Vec<String>)>(
+        let rows = sqlx::query_as::<_, (RoleId, String, bool, Vec<String>)>(
             r#"
             SELECT
                 r.id,
                 r.name,
+                r.builtin,
                 COALESCE(
                     ARRAY_AGG(rp.permission ORDER BY rp.permission)
                         FILTER (WHERE rp.permission IS NOT NULL),
@@ -235,7 +243,9 @@ impl AuthorizationRepository for PostgresAuthorizationRepository {
 
         let roles = rows
             .into_iter()
-            .map(|(id, name, permissions)| Self::role_from_persisted(id, name, permissions))
+            .map(|(id, name, builtin, permissions)| {
+                Self::role_from_persisted(id, name, builtin, permissions)
+            })
             .collect::<Result<Vec<_>>>()?;
 
         let total = u64::try_from(total).map_err(|err| {
@@ -570,12 +580,32 @@ mod tests {
         let role = PostgresAuthorizationRepository::role_from_persisted(
             id,
             "reader".to_string(),
+            false,
             vec!["roles:read".to_string()],
         )
         .unwrap();
 
         assert_eq!(role.id(), id);
         assert_eq!(role.name().as_str(), "reader");
+        assert!(!role.builtin());
+        assert_eq!(role.permissions(), &[Permission::RolesRead]);
+    }
+
+    #[test]
+    fn should_create_builtin_role_from_persisted_data() {
+        let id = RoleId::new();
+
+        let role = PostgresAuthorizationRepository::role_from_persisted(
+            id,
+            "super-admin".to_string(),
+            true,
+            vec!["roles:read".to_string()],
+        )
+        .unwrap();
+
+        assert_eq!(role.id(), id);
+        assert_eq!(role.name().as_str(), "super-admin");
+        assert!(role.builtin());
         assert_eq!(role.permissions(), &[Permission::RolesRead]);
     }
 
@@ -583,12 +613,17 @@ mod tests {
     fn should_create_role_without_permissions_from_persisted_data() {
         let id = RoleId::new();
 
-        let role =
-            PostgresAuthorizationRepository::role_from_persisted(id, "reader".to_string(), vec![])
-                .unwrap();
+        let role = PostgresAuthorizationRepository::role_from_persisted(
+            id,
+            "reader".to_string(),
+            false,
+            vec![],
+        )
+        .unwrap();
 
         assert_eq!(role.id(), id);
         assert_eq!(role.name().as_str(), "reader");
+        assert!(!role.builtin());
         assert!(role.permissions().is_empty());
     }
 
@@ -599,6 +634,7 @@ mod tests {
         let result = PostgresAuthorizationRepository::role_from_persisted(
             id,
             "".to_string(),
+            false,
             vec!["roles:read".to_string()],
         );
 
@@ -612,6 +648,7 @@ mod tests {
         let result = PostgresAuthorizationRepository::role_from_persisted(
             id,
             "reader".to_string(),
+            false,
             vec!["unknown:permission".to_string()],
         );
 

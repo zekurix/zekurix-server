@@ -41,6 +41,7 @@ async fn should_create_role() {
     Uuid::parse_str(&role.id).expect("role ID should be a valid UUID");
 
     assert_eq!(role.name, "user-manager");
+    assert!(!role.builtin);
     assert_eq!(role.permissions, vec!["roles:read"]);
     assert_eq!(location, format!("/api/v1/roles/{}", role.id));
 }

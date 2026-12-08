@@ -22,6 +22,7 @@ async fn should_update_role_name_and_permissions() {
     let updated_role = Role::from_parts(
         role_id,
         RoleName::new("updated-role").unwrap(),
+        false,
         vec![Permission::RolesUpdate, Permission::RolesDelete],
     );
 
@@ -32,6 +33,7 @@ async fn should_update_role_name_and_permissions() {
         Role::from_parts(
             role_id,
             RoleName::new("updated-role").unwrap(),
+            false,
             vec![Permission::RolesUpdate, Permission::RolesDelete],
         )
     );
@@ -43,6 +45,7 @@ async fn should_update_role_name_and_permissions() {
         Role::from_parts(
             role_id,
             RoleName::new("updated-role").unwrap(),
+            false,
             vec![Permission::RolesDelete, Permission::RolesUpdate],
         )
     );
@@ -62,7 +65,8 @@ async fn should_remove_all_role_permissions() {
 
     harness.repository.create_role(role).await.unwrap();
 
-    let updated_role = Role::from_parts(role_id, RoleName::new("test-role").unwrap(), vec![]);
+    let updated_role =
+        Role::from_parts(role_id, RoleName::new("test-role").unwrap(), false, vec![]);
 
     harness.repository.update_role(updated_role).await.unwrap();
 
@@ -70,7 +74,7 @@ async fn should_remove_all_role_permissions() {
 
     assert_eq!(
         persisted,
-        Role::from_parts(role_id, RoleName::new("test-role").unwrap(), vec![],)
+        Role::from_parts(role_id, RoleName::new("test-role").unwrap(), false, vec![],)
     );
 
     let permission_count =
@@ -104,6 +108,7 @@ async fn should_reject_existing_role_name_and_rollback() {
     let updated_role = Role::from_parts(
         role_id,
         RoleName::new("existing-role").unwrap(),
+        false,
         vec![Permission::RolesUpdate],
     );
 
@@ -125,6 +130,7 @@ async fn should_reject_existing_role_name_and_rollback() {
         Role::from_parts(
             role_id,
             RoleName::new("original-role").unwrap(),
+            false,
             vec![Permission::RolesRead],
         )
     );
@@ -140,6 +146,7 @@ async fn should_reject_unknown_role() {
     let role = Role::from_parts(
         role_id,
         RoleName::new("unknown-role").unwrap(),
+        false,
         vec![Permission::RolesRead],
     );
 
@@ -178,12 +185,14 @@ async fn should_preserve_role_consistency_under_concurrent_updates() {
     let first_update = Role::from_parts(
         role_id,
         RoleName::new("first-update").unwrap(),
+        false,
         vec![Permission::RolesCreate, Permission::RolesRead],
     );
 
     let second_update = Role::from_parts(
         role_id,
         RoleName::new("second-update").unwrap(),
+        false,
         vec![Permission::RolesDelete, Permission::RolesUpdate],
     );
 
@@ -200,12 +209,14 @@ async fn should_preserve_role_consistency_under_concurrent_updates() {
     let expected_first = Role::from_parts(
         role_id,
         RoleName::new("first-update").unwrap(),
+        false,
         vec![Permission::RolesCreate, Permission::RolesRead],
     );
 
     let expected_second = Role::from_parts(
         role_id,
         RoleName::new("second-update").unwrap(),
+        false,
         vec![Permission::RolesDelete, Permission::RolesUpdate],
     );
 
@@ -213,4 +224,33 @@ async fn should_preserve_role_consistency_under_concurrent_updates() {
         persisted == expected_first || persisted == expected_second,
         "the persisted role must exactly match one complete concurrent update"
     );
+}
+
+#[tokio::test]
+async fn should_preserve_builtin_when_updating_role() {
+    // Update a builtin role with a conflicting builtin value and verify that
+    // the persisted builtin flag remains unchanged while permissions are updated.
+    let harness = TestHarness::new().await;
+
+    let role = harness
+        .repository
+        .get_role_by_name(&RoleName::new("anyone").unwrap())
+        .await
+        .unwrap();
+
+    assert!(role.builtin());
+
+    let updated_role = Role::from_parts(
+        role.id(),
+        role.name().clone(),
+        false,
+        vec![Permission::RolesRead],
+    );
+
+    harness.repository.update_role(updated_role).await.unwrap();
+
+    let persisted = harness.repository.get_role(role.id()).await.unwrap();
+
+    assert!(persisted.builtin());
+    assert_eq!(persisted.permissions(), &[Permission::RolesRead]);
 }

@@ -64,7 +64,9 @@ impl AuthorizationService {
             return Err(Error::Forbidden);
         }
 
-        if id == self.builtin_roles.anyone.id() {
+        let builtin = id == self.builtin_roles.anyone.id();
+
+        if builtin {
             if name.as_str() != self.builtin_roles.anyone.name().as_str() {
                 return Err(Error::Forbidden);
             }
@@ -72,7 +74,7 @@ impl AuthorizationService {
                 .await?;
         }
 
-        let role = Role::try_from_parts(id, name, permissions)?;
+        let role = Role::try_from_parts(id, name, builtin, permissions)?;
         self.ensure_user_has_permissions(actor_id, role.permissions())
             .await?;
 
@@ -226,6 +228,7 @@ mod tests {
             .expect_create_role()
             .withf(move |role| {
                 role.name() == &expected_name_for_match
+                    && !role.builtin()
                     && role.permissions() == expected_permissions_for_match.as_slice()
             })
             .times(1)
@@ -237,6 +240,7 @@ mod tests {
             .unwrap();
 
         assert_eq!(role.name(), &expected_name);
+        assert!(!role.builtin());
         assert_eq!(role.permissions(), expected_permissions.as_slice());
     }
 
@@ -310,6 +314,7 @@ mod tests {
         let expected = Role::from_parts(
             id,
             RoleName::new("admin").unwrap(),
+            false,
             vec![Permission::RolesRead],
         );
         let expected_name = expected.name().clone();
@@ -351,6 +356,7 @@ mod tests {
         let expected = vec![Role::from_parts(
             RoleId::new(),
             RoleName::new("admin").unwrap(),
+            false,
             vec![Permission::RolesRead],
         )];
         let expected_id = expected[0].id();
@@ -423,6 +429,7 @@ mod tests {
             .withf(move |role| {
                 role.id() == id
                     && role.name() == &expected_name
+                    && !role.builtin()
                     && role.permissions() == expected_permissions.as_slice()
             })
             .times(1)
@@ -435,6 +442,7 @@ mod tests {
 
         assert_eq!(role.id(), id);
         assert_eq!(role.name().as_str(), "editor");
+        assert!(!role.builtin());
         assert_eq!(
             role.permissions(),
             &[Permission::RolesRead, Permission::RolesUpdate]
@@ -580,6 +588,7 @@ mod tests {
             .withf(move |role| {
                 role.id() == id
                     && role.name() == &expected_name_for_match
+                    && role.builtin()
                     && role.permissions() == expected_permissions_for_match.as_slice()
             })
             .times(1)
@@ -601,6 +610,7 @@ mod tests {
 
         assert_eq!(role.id(), id);
         assert_eq!(role.name(), &expected_name);
+        assert!(role.builtin());
         assert_eq!(role.permissions(), &[Permission::RolesRead]);
     }
 
@@ -769,6 +779,7 @@ mod tests {
         let role = Role::from_parts(
             role_id,
             RoleName::new("reader").unwrap(),
+            false,
             vec![Permission::RolesRead],
         );
 
@@ -833,6 +844,7 @@ mod tests {
         let role = Role::from_parts(
             role_id,
             RoleName::new("editor").unwrap(),
+            false,
             vec![Permission::RolesRead, Permission::RolesDelete],
         );
 
@@ -861,7 +873,7 @@ mod tests {
         let actor_id = UserId::new();
         let target_user_id = UserId::new();
         let role_id = RoleId::new();
-        let role = Role::from_parts(role_id, RoleName::new("reader").unwrap(), vec![]);
+        let role = Role::from_parts(role_id, RoleName::new("reader").unwrap(), false, vec![]);
 
         let mut repository = MockAuthorizationRepository::new();
         repository

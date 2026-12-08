@@ -25,6 +25,7 @@ async fn should_get_role() {
 
     let role: RoleResponse = response.json();
     assert_eq!(role, created);
+    assert!(!role.builtin);
 }
 
 #[tokio::test]
@@ -69,6 +70,7 @@ async fn should_get_builtin_roles() {
         let role: RoleResponse = response.json();
 
         assert_eq!(&role, expected);
+        assert!(role.builtin);
     }
 }
 

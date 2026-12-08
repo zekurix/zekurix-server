@@ -26,16 +26,18 @@ pub struct RoleRequest {
 pub struct RoleResponse {
     id: RoleId,
     name: RoleName,
+    builtin: bool,
     permissions: Vec<Permission>,
 }
 
 impl From<Role> for RoleResponse {
     fn from(role: Role) -> Self {
-        let (id, name, permissions) = role.into_parts();
+        let (id, name, builtin, permissions) = role.into_parts();
 
         Self {
             id,
             name,
+            builtin,
             permissions,
         }
     }
@@ -109,6 +111,22 @@ mod tests {
 
         assert_eq!(response.id, id);
         assert_eq!(response.name, name);
+        assert!(!response.builtin);
+        assert_eq!(response.permissions, permissions);
+    }
+
+    #[test]
+    fn should_convert_builtin_role_to_role_response() {
+        let id = RoleId::new();
+        let name = RoleName::new("super-admin").unwrap();
+        let permissions = vec![Permission::RolesRead];
+        let role = Role::from_parts(id, name.clone(), true, permissions.clone());
+
+        let response = RoleResponse::from(role);
+
+        assert_eq!(response.id, id);
+        assert_eq!(response.name, name);
+        assert!(response.builtin);
         assert_eq!(response.permissions, permissions);
     }
 
@@ -159,6 +177,7 @@ mod tests {
                 .collect::<Vec<_>>(),
             expected_ids
         );
+        assert!(response.roles.iter().all(|role| !role.builtin));
         assert_eq!(response.pagination.limit, 25);
         assert_eq!(response.pagination.offset, 50);
         assert_eq!(response.pagination.total, 100);

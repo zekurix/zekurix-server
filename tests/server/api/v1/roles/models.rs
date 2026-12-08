@@ -7,6 +7,7 @@ use crate::server::pagination::PaginationResponse;
 pub(crate) struct RoleResponse {
     pub(crate) id: String,
     pub(crate) name: String,
+    pub(crate) builtin: bool,
     pub(crate) permissions: Vec<String>,
 }
 

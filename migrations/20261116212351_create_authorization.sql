@@ -19,7 +19,8 @@ INSERT INTO permissions (name) VALUES
 -- Create roles table
 CREATE TABLE roles (
     id UUID PRIMARY KEY,
-    name VARCHAR(255) NOT NULL UNIQUE CHECK (length(name) > 0)
+    name VARCHAR(255) NOT NULL UNIQUE CHECK (length(name) > 0),
+    builtin BOOLEAN NOT NULL DEFAULT FALSE
 );
 
 -- Create roles - permissions association table
@@ -36,10 +37,11 @@ CREATE TABLE user_roles (
     PRIMARY KEY (user_id, role_id));
 
 -- Create super-admin role
-INSERT INTO roles (id, name)
+INSERT INTO roles (id, name, builtin)
 VALUES (
     uuidv7(),
-    'super-admin'
+    'super-admin',
+    TRUE
 );
 
 -- Grant all permissions to super-admin
@@ -52,8 +54,9 @@ CROSS JOIN permissions AS p
 WHERE r.name = 'super-admin';
 
 -- Create anyone role
-INSERT INTO roles (id, name)
+INSERT INTO roles (id, name, builtin)
 VALUES (
     uuidv7(),
-    'anyone'
+    'anyone',
+    TRUE
 );

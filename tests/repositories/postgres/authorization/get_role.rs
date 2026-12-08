@@ -27,6 +27,7 @@ async fn should_get_role_with_permissions_ordered_by_name() {
 
     assert_eq!(found.id(), role_id);
     assert_eq!(found.name().as_str(), "test-role");
+    assert!(!found.builtin());
     assert_eq!(
         found.permissions(),
         &[
@@ -52,7 +53,27 @@ async fn should_get_role_without_permissions() {
 
     assert_eq!(found.id(), role_id);
     assert_eq!(found.name().as_str(), "test-role");
+    assert!(!found.builtin());
     assert!(found.permissions().is_empty());
+}
+
+#[tokio::test]
+async fn should_get_builtin_role() {
+    // Retrieve a builtin role created by the database migration and verify
+    // that its builtin flag is correctly restored.
+    let harness = TestHarness::new().await;
+
+    let role = harness
+        .repository
+        .get_role_by_name(&RoleName::new("anyone").unwrap())
+        .await
+        .unwrap();
+
+    let found = harness.repository.get_role(role.id()).await.unwrap();
+
+    assert_eq!(found.id(), role.id());
+    assert_eq!(found.name(), role.name());
+    assert!(found.builtin());
 }
 
 #[tokio::test]
