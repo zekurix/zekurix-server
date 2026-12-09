@@ -6,6 +6,42 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-09
+
+### Added
+
+- Role-based access control (RBAC):
+  - Permission model for managing users and roles
+  - Role creation, retrieval, listing, updating, and deletion endpoints
+  - Role listing supports exact name filtering
+  - Role assignment and unassignment endpoints for users
+  - Endpoints to retrieve user roles and effective permissions
+  - Permission-based authorization for API endpoints
+  - Privilege escalation prevention when creating, updating, or assigning roles
+- Built-in roles:
+  - `super-admin` role with all permissions
+  - `anyone` role with configurable permissions
+  - Automatic assignment of the `anyone` role to new users
+  - Protection against deletion or unauthorized modification of built-in roles
+  - Protection against removal of the last super-admin, including concurrent operations
+  - Built-in role status exposed in API responses
+- Authorization bootstrap:
+  - Initial super-admin provisioning
+  - Configurable permissions for the `anyone` role
+  - Transactional and concurrency-safe initialization
+- User management:
+    - `GET /api/v1/users` endpoint with pagination
+    - `DELETE /api/v1/users/{id}` endpoint
+- Pagination support with configurable limits and total record counts
+- `GET /api/v1/permissions` endpoint to list available permissions
+
+### Changed
+
+- **Breaking:** API endpoints now enforce role-based permissions
+- **Breaking:** User and role listing responses now include pagination metadata
+- OpenAPI specification updated to document authorization requirements and new endpoints
+- OpenAPI specification updated with links between related operations
+
 ## [0.3.0] - 2026-11-03
 
 ### Added
@@ -83,7 +119,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/2.0.0/),
 - Graceful Shutdown: Server gracefully closes active connections on shutdown
 - Request Timeout: Configurable request timeout to prevent hanging requests
 
-[unreleased]: https://github.com/zekurix/zekurix-server/compare/v0.3.0...HEAD
+[unreleased]: https://github.com/zekurix/zekurix-server/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/zekurix/zekurix-server/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/zekurix/zekurix-server/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/zekurix/zekurix-server/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/zekurix/zekurix-server/releases/tag/v0.1.0
