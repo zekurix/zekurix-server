@@ -138,6 +138,14 @@ pub(super) fn assert_role_already_exists(response: &TestResponse) {
     );
 }
 
+pub(super) fn assert_cannot_remove_last_super_admin(response: &TestResponse) {
+    assert_problem(
+        response,
+        StatusCode::CONFLICT,
+        "https://api.zekurix.com/problems/role/cannot-remove-last-super-admin",
+    );
+}
+
 pub(super) fn assert_permission_duplicate(response: &TestResponse) {
     assert_problem(
         response,

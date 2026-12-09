@@ -3,7 +3,8 @@ use uuid::Uuid;
 
 use crate::server::harness::TestHarness;
 use crate::server::problem::{
-    assert_http_forbidden, assert_http_unauthorized, assert_user_not_found,
+    assert_cannot_remove_last_super_admin, assert_http_forbidden, assert_http_unauthorized,
+    assert_user_not_found,
 };
 
 use super::fixtures::{
@@ -39,6 +40,21 @@ async fn should_delete_current_user() {
     let response = get_user(&harness, &alice.id, "admin").await;
 
     assert_user_not_found(&response);
+}
+
+#[tokio::test]
+async fn should_reject_deleting_last_super_admin() {
+    // Attempt to delete the last super-admin and verify that
+    // the API returns a conflict.
+    let harness = TestHarness::new().await;
+
+    let response = get_current_user(&harness, "admin").await;
+    response.assert_status_ok();
+    let admin = response.json::<UserResponse>();
+
+    let response = delete_user(&harness, &admin.id, "admin").await;
+
+    assert_cannot_remove_last_super_admin(&response);
 }
 
 #[tokio::test]

@@ -2,6 +2,7 @@ use async_trait::async_trait;
 use sqlx::PgPool;
 use tracing::{error, instrument};
 
+use crate::authorization::RoleId;
 use crate::error::{Error, Result};
 use crate::identity::Identity;
 use crate::router::{Page, Pagination};
@@ -127,10 +128,57 @@ impl UserRepository for PostgresUserRepository {
     }
 
     #[instrument(skip(self), level = "info", ret, err(level = "info"))]
-    async fn delete(&self, id: UserId) -> Result<()> {
+    async fn delete(&self, id: UserId, super_admin_role_id: RoleId) -> Result<()> {
+        let mut tx = self.pool.begin().await.map_err(|err| {
+            error!(error = ?err, "failed to begin transaction");
+            Error::InternalError(err.into())
+        })?;
+
+        // Serialize operations that could remove the last super-admin.
+        sqlx::query("SELECT id FROM roles WHERE id = $1 FOR NO KEY UPDATE")
+            .bind(super_admin_role_id)
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(|err| {
+                error!(error = ?err, "failed to lock super-admin role");
+                Error::InternalError(err.into())
+            })?;
+
+        let (is_super_admin, count) = sqlx::query_as::<_, (bool, i64)>(
+            r#"
+            SELECT
+                EXISTS (
+                    SELECT 1
+                    FROM user_roles
+                    WHERE user_id = $1 AND role_id = $2
+                ),
+                (
+                    SELECT COUNT(*)
+                    FROM user_roles
+                    WHERE role_id = $2
+                )
+            "#,
+        )
+        .bind(id)
+        .bind(super_admin_role_id)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(|err| {
+            error!(
+                user_id = %id,
+                error = ?err,
+                "failed to check super-admin assignments"
+            );
+            Error::InternalError(err.into())
+        })?;
+
+        if is_super_admin && count <= 1 {
+            return Err(Error::CannotRemoveLastSuperAdmin);
+        }
+
         let result = sqlx::query("DELETE FROM users WHERE id = $1")
             .bind(id)
-            .execute(&self.pool)
+            .execute(&mut *tx)
             .await
             .map_err(|err| {
                 error!(error = ?err, "failed to delete user");
@@ -140,6 +188,11 @@ impl UserRepository for PostgresUserRepository {
         if result.rows_affected() == 0 {
             return Err(Error::UserNotFound(id));
         }
+
+        tx.commit().await.map_err(|err| {
+            error!(error = ?err, "failed to commit transaction");
+            Error::InternalError(err.into())
+        })?;
 
         Ok(())
     }

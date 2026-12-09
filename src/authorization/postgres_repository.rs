@@ -442,7 +442,57 @@ impl AuthorizationRepository for PostgresAuthorizationRepository {
     }
 
     #[instrument(skip(self), level = "info", ret, err(level = "info"))]
-    async fn unassign_role_from_user(&self, user_id: UserId, role_id: RoleId) -> Result<()> {
+    async fn unassign_role_from_user(
+        &self,
+        user_id: UserId,
+        role_id: RoleId,
+        super_admin_role_id: RoleId,
+    ) -> Result<()> {
+        let mut tx = self.pool.begin().await.map_err(|err| {
+            error!(error = ?err, "failed to begin transaction");
+            Error::InternalError(err.into())
+        })?;
+
+        if role_id == super_admin_role_id {
+            // Serialize operations that could remove the last super-admin.
+            sqlx::query("SELECT id FROM roles WHERE id = $1 FOR NO KEY UPDATE")
+                .bind(super_admin_role_id)
+                .fetch_one(&mut *tx)
+                .await
+                .map_err(|err| {
+                    error!(error = ?err, "failed to lock super-admin role");
+                    Error::InternalError(err.into())
+                })?;
+
+            let (is_assigned, count) = sqlx::query_as::<_, (bool, i64)>(
+                r#"
+                SELECT
+                    EXISTS (
+                        SELECT 1
+                        FROM user_roles
+                        WHERE user_id = $1 AND role_id = $2
+                    ),
+                    (
+                        SELECT COUNT(*)
+                        FROM user_roles
+                        WHERE role_id = $2
+                    )
+                "#,
+            )
+            .bind(user_id)
+            .bind(super_admin_role_id)
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(|err| {
+                error!(error = ?err, "failed to check super-admin assignments");
+                Error::InternalError(err.into())
+            })?;
+
+            if is_assigned && count <= 1 {
+                return Err(Error::CannotRemoveLastSuperAdmin);
+            }
+        }
+
         let (user_exists, role_exists) = sqlx::query_as::<_, (bool, bool)>(
             r#"
             WITH target AS (
@@ -461,7 +511,7 @@ impl AuthorizationRepository for PostgresAuthorizationRepository {
         )
         .bind(user_id)
         .bind(role_id)
-        .fetch_one(&self.pool)
+        .fetch_one(&mut *tx)
         .await
         .map_err(|err| {
             error!(
@@ -480,6 +530,11 @@ impl AuthorizationRepository for PostgresAuthorizationRepository {
         if !role_exists {
             return Err(Error::RoleNotFound(role_id));
         }
+
+        tx.commit().await.map_err(|err| {
+            error!(error = ?err, "failed to commit transaction");
+            Error::InternalError(err.into())
+        })?;
 
         // Unassign is idempotent, so if the role was not assigned to the user, we still return Ok.
         Ok(())

@@ -117,7 +117,7 @@ impl AuthorizationService {
         }
 
         self.repository
-            .unassign_role_from_user(user_id, role_id)
+            .unassign_role_from_user(user_id, role_id, self.builtin_roles.super_admin.id())
             .await
     }
 
@@ -902,16 +902,34 @@ mod tests {
     async fn should_unassign_role_from_user() {
         let user_id = UserId::new();
         let role_id = RoleId::new();
+
+        let super_admin = Role::new(RoleName::new("super-admin").unwrap(), vec![]);
+        let super_admin_id = super_admin.id();
+        let anyone = Role::new(RoleName::new("anyone").unwrap(), vec![]);
+
         let mut repository = MockAuthorizationRepository::new();
         repository
             .expect_unassign_role_from_user()
-            .withf(move |actual_user_id, actual_role_id| {
-                *actual_user_id == user_id && *actual_role_id == role_id
-            })
+            .withf(
+                move |actual_user_id, actual_role_id, actual_super_admin_id| {
+                    *actual_user_id == user_id
+                        && *actual_role_id == role_id
+                        && *actual_super_admin_id == super_admin_id
+                },
+            )
             .times(1)
-            .return_once(|_, _| Ok(()));
+            .return_once(|_, _, _| Ok(()));
 
-        service(repository)
+        let service = AuthorizationService::new(
+            Arc::new(repository),
+            BuiltinRoles {
+                super_admin,
+                anyone,
+            },
+        )
+        .unwrap();
+
+        service
             .unassign_role_from_user(user_id, role_id)
             .await
             .unwrap();
@@ -949,7 +967,7 @@ mod tests {
         repository
             .expect_unassign_role_from_user()
             .times(1)
-            .return_once(|_, _| Err(Error::InternalError(anyhow::anyhow!("error"))));
+            .return_once(|_, _, _| Err(Error::InternalError(anyhow::anyhow!("error"))));
 
         let result = service(repository)
             .unassign_role_from_user(user_id, role_id)
