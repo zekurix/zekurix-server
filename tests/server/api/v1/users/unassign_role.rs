@@ -5,14 +5,16 @@ use uuid::Uuid;
 use crate::server::api::v1::roles::fixtures::{create_role, get_role_by_name};
 use crate::server::harness::TestHarness;
 use crate::server::problem::{
-    assert_http_forbidden, assert_http_unauthorized, assert_role_not_found, assert_user_not_found,
+    assert_cannot_remove_last_super_admin, assert_http_forbidden, assert_http_unauthorized,
+    assert_role_not_found, assert_user_not_found,
 };
 
 use super::fixtures::{
     create_user, create_user_with_all_permissions_except, create_user_with_only_permission,
     create_user_without_permissions,
 };
-use super::requests::{assign_role, list_user_roles, unassign_role};
+use super::models::UserResponse;
+use super::requests::{assign_role, get_current_user, list_user_roles, unassign_role};
 
 #[tokio::test]
 async fn should_unassign_role_from_user() {
@@ -55,6 +57,23 @@ async fn should_unassign_super_admin_role_from_user() {
     let response = unassign_role(&harness, &user.id, &role.id, "admin").await;
 
     response.assert_status(StatusCode::NO_CONTENT);
+}
+
+#[tokio::test]
+async fn should_reject_unassigning_last_super_admin() {
+    // Attempt to unassign the last super-admin and verify that
+    // the API returns a conflict.
+    let harness = TestHarness::new().await;
+
+    let response = get_current_user(&harness, "admin").await;
+    response.assert_status_ok();
+    let admin = response.json::<UserResponse>();
+
+    let role = get_role_by_name(&harness, "super-admin").await;
+
+    let response = unassign_role(&harness, &admin.id, &role.id, "admin").await;
+
+    assert_cannot_remove_last_super_admin(&response);
 }
 
 #[tokio::test]

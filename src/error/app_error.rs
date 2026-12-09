@@ -92,6 +92,9 @@ pub enum Error {
 
     #[error("role '{0}' not found")]
     RoleNotFound(RoleId),
+
+    #[error("cannot remove the last super-admin")]
+    CannotRemoveLastSuperAdmin,
 }
 
 pub type Result<T> = std::result::Result<T, Error>;

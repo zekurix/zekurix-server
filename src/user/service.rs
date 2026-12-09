@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use crate::authorization::RoleId;
 use crate::error::{Error, Result};
 use crate::identity::{Identity, Issuer, Subject};
 use crate::router::{Page, Pagination};
@@ -10,12 +11,14 @@ use super::{User, UserId, UserRepository};
 pub struct UserService {
     allowed_issuers: Vec<Issuer>,
     repository: Arc<dyn UserRepository>,
+    super_admin_role_id: RoleId,
 }
 
 impl UserService {
     pub fn new(
         settings: &AuthenticationSettings,
         repository: Arc<dyn UserRepository>,
+        super_admin_role_id: RoleId,
     ) -> Result<Self> {
         let allowed_issuers = settings
             .issuers
@@ -26,6 +29,7 @@ impl UserService {
         Ok(Self {
             allowed_issuers,
             repository,
+            super_admin_role_id,
         })
     }
 
@@ -48,7 +52,7 @@ impl UserService {
     }
 
     pub async fn delete(&self, id: UserId) -> Result<()> {
-        self.repository.delete(id).await
+        self.repository.delete(id, self.super_admin_role_id).await
     }
 }
 
@@ -70,7 +74,7 @@ mod tests {
             ..Default::default()
         };
 
-        UserService::new(&settings, Arc::new(repository)).unwrap()
+        UserService::new(&settings, Arc::new(repository), RoleId::new()).unwrap()
     }
 
     fn service(repository: MockUserRepository) -> UserService {
@@ -231,14 +235,24 @@ mod tests {
     #[tokio::test]
     async fn should_delete_user() {
         let id = UserId::new();
+        let super_admin_role_id = RoleId::new();
+
         let mut repository = MockUserRepository::new();
         repository
             .expect_delete()
-            .with(eq(id))
+            .with(eq(id), eq(super_admin_role_id))
             .times(1)
-            .return_once(move |_| Ok(()));
+            .return_once(|_, _| Ok(()));
 
-        let result = service(repository).delete(id).await;
+        let settings = AuthenticationSettings {
+            issuers: vec![ISSUER1.to_string()],
+            ..Default::default()
+        };
+
+        let service =
+            UserService::new(&settings, Arc::new(repository), super_admin_role_id).unwrap();
+
+        let result = service.delete(id).await;
 
         assert!(result.is_ok());
     }
@@ -249,9 +263,9 @@ mod tests {
         let mut repository = MockUserRepository::new();
         repository
             .expect_delete()
-            .with(eq(id))
+            .with(eq(id), mockall::predicate::always())
             .times(1)
-            .return_once(move |_| Err(Error::UserNotFound(id)));
+            .return_once(move |_, _| Err(Error::UserNotFound(id)));
 
         let result = service(repository).delete(id).await;
 

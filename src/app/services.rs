@@ -42,19 +42,22 @@ impl Services {
             repositories.user.clone(),
         );
 
-        let user = UserService::new(&settings.authentication, repositories.user.clone())?;
-
         let authorization_bootstrap = AuthorizationBootstrapService::new(
             &settings.authorization.bootstrap,
             repositories.authorization_bootstrap.clone(),
             repositories.authorization.clone(),
         );
         authorization_bootstrap.bootstrap().await?;
+        let builtin_roles = authorization_bootstrap.builtin_roles().await?;
 
-        let authorization = AuthorizationService::new(
-            repositories.authorization.clone(),
-            authorization_bootstrap.builtin_roles().await?,
+        let user = UserService::new(
+            &settings.authentication,
+            repositories.user.clone(),
+            builtin_roles.super_admin.id(),
         )?;
+
+        let authorization =
+            AuthorizationService::new(repositories.authorization.clone(), builtin_roles)?;
 
         Ok(Self {
             openapi,

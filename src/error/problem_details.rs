@@ -142,6 +142,12 @@ impl From<Error> for ProblemDetails {
                 .with_status(StatusCode::NOT_FOUND)
                 .with_detail(format!("Role '{id}' was not found.")),
 
+            Error::CannotRemoveLastSuperAdmin => ProblemDetails::new()
+                .with_type(problem_type::role::CANNOT_REMOVE_LAST_SUPER_ADMIN.as_uri())
+                .with_title("Cannot Remove Last Super-Admin")
+                .with_status(StatusCode::CONFLICT)
+                .with_detail("The last super-admin cannot be removed."),
+
             Error::InvalidPermission(permission) => ProblemDetails::new()
                 .with_type(problem_type::permission::INVALID.as_uri())
                 .with_title("Invalid Permission")
@@ -612,6 +618,28 @@ mod tests {
         assert_eq!(problem.title, Some("Role Not Found".to_string()));
         assert_eq!(problem.status, Some(StatusCode::NOT_FOUND));
         assert_eq!(problem.detail, Some(format!("Role '{id}' was not found.")));
+    }
+
+    #[test]
+    fn cannot_remove_last_super_admin_maps_to_conflict() {
+        let error = Error::CannotRemoveLastSuperAdmin;
+        let problem = ProblemDetails::from(error);
+
+        assert_eq!(
+            problem.r#type,
+            Some(problem_details::ProblemType::from(
+                problem_type::role::CANNOT_REMOVE_LAST_SUPER_ADMIN.as_uri()
+            ))
+        );
+        assert_eq!(
+            problem.title,
+            Some("Cannot Remove Last Super-Admin".to_string())
+        );
+        assert_eq!(problem.status, Some(StatusCode::CONFLICT));
+        assert_eq!(
+            problem.detail,
+            Some("The last super-admin cannot be removed.".to_string())
+        );
     }
 
     #[test]

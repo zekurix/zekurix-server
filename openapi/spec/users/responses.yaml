@@ -29,3 +29,13 @@ components:
         application/problem+json:
           schema:
             $ref: "./../common/schemas.yaml#/components/schemas/ErrorResponse"
+
+    LastSuperAdminConflict:
+      description: The last super-admin cannot be removed.
+      headers:
+        X-Request-Id:
+          $ref: "./../common/headers.yaml#/components/headers/X-Request-Id"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "./../common/schemas.yaml#/components/schemas/ErrorResponse"
