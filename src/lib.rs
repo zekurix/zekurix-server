@@ -38,6 +38,8 @@ pub mod database;
 #[doc(hidden)]
 pub mod error;
 #[doc(hidden)]
+pub mod group;
+#[doc(hidden)]
 pub mod health;
 #[doc(hidden)]
 pub mod identity;
