@@ -14,7 +14,10 @@ INSERT INTO permissions (name) VALUES
     ('roles:unassign'),
     ('users:create'),
     ('users:read'),
-    ('users:delete');
+    ('users:delete'),
+    ('groups:create'),
+    ('groups:read'),
+    ('groups:delete');
 
 -- Create roles table
 CREATE TABLE roles (
