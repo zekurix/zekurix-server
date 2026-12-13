@@ -110,6 +110,13 @@ pub mod role {
         ProblemType::new("https://api.zekurix.com/problems/role/cannot-remove-last-super-admin");
 }
 
+pub mod group {
+    use super::ProblemType;
+
+    pub const DUPLICATE_MEMBER: ProblemType =
+        ProblemType::new("https://api.zekurix.com/problems/group/duplicate-member");
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -137,6 +144,7 @@ mod tests {
     #[test_case(role::ALREADY_EXISTS, "role/already-exists" ; "role already exists")]
     #[test_case(role::NOT_FOUND, "role/not-found" ; "role not found")]
     #[test_case(role::CANNOT_REMOVE_LAST_SUPER_ADMIN, "role/cannot-remove-last-super-admin" ; "cannot remove last super admin")]
+    #[test_case(group::DUPLICATE_MEMBER, "group/duplicate-member" ; "duplicate group member")]
     fn internal_server_error_uri(problem_type: ProblemType, expected_uri: &str) {
         let uri = format!("https://api.zekurix.com/problems/{expected_uri}");
         assert_eq!(problem_type.as_uri(), uri.parse::<Uri>().unwrap());
