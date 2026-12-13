@@ -160,6 +160,12 @@ impl From<Error> for ProblemDetails {
                 .with_status(StatusCode::UNPROCESSABLE_ENTITY)
                 .with_detail(format!("The permission '{permission}' is duplicated.")),
 
+            Error::DuplicateMember(member_id) => ProblemDetails::new()
+                .with_type(problem_type::group::DUPLICATE_MEMBER.as_uri())
+                .with_title("Duplicate GroupMember")
+                .with_status(StatusCode::UNPROCESSABLE_ENTITY)
+                .with_detail(format!("The group member '{member_id}' is duplicated.")),
+
             _ => internal_server_error(),
         }
     }
@@ -169,6 +175,7 @@ impl From<Error> for ProblemDetails {
 mod tests {
     use super::*;
     use crate::authorization::{Permission, RoleId, RoleName};
+    use crate::group::MemberId;
     use crate::identity::{Identity, Issuer, Subject};
     use crate::user::UserId;
 
@@ -657,6 +664,26 @@ mod tests {
         assert_eq!(problem.title, Some("User Not Found".to_string()));
         assert_eq!(problem.status, Some(StatusCode::NOT_FOUND));
         assert_eq!(problem.detail, Some(format!("User '{id}' was not found.")));
+    }
+
+    #[test]
+    fn duplicate_member_maps_to_unprocessable_entity() {
+        let member_id = MemberId::User(UserId::new());
+        let error = Error::DuplicateMember(member_id);
+        let problem = ProblemDetails::from(error);
+
+        assert_eq!(
+            problem.r#type,
+            Some(problem_details::ProblemType::from(
+                problem_type::group::DUPLICATE_MEMBER.as_uri()
+            ))
+        );
+        assert_eq!(problem.title, Some("Duplicate GroupMember".to_string()));
+        assert_eq!(problem.status, Some(StatusCode::UNPROCESSABLE_ENTITY));
+        assert_eq!(
+            problem.detail,
+            Some(format!("The group member '{member_id}' is duplicated."))
+        );
     }
 
     #[test_case(Error::InternalError(anyhow::anyhow!("error")); "internal server error")]
