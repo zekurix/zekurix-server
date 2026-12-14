@@ -14,6 +14,9 @@ async fn should_list_permissions() {
     assert_eq!(
         permissions,
         vec![
+            Permission::GroupsCreate,
+            Permission::GroupsDelete,
+            Permission::GroupsRead,
             Permission::RolesAnyoneUpdate,
             Permission::RolesAssign,
             Permission::RolesCreate,

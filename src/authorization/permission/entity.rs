@@ -27,6 +27,12 @@ pub enum Permission {
     UsersRead,
     #[serde(rename = "users:delete")]
     UsersDelete,
+    #[serde(rename = "groups:create")]
+    GroupsCreate,
+    #[serde(rename = "groups:read")]
+    GroupsRead,
+    #[serde(rename = "groups:delete")]
+    GroupsDelete,
 }
 
 impl Permission {
@@ -42,6 +48,9 @@ impl Permission {
             Self::UsersCreate => "users:create",
             Self::UsersRead => "users:read",
             Self::UsersDelete => "users:delete",
+            Self::GroupsCreate => "groups:create",
+            Self::GroupsRead => "groups:read",
+            Self::GroupsDelete => "groups:delete",
         }
     }
 }
@@ -67,6 +76,9 @@ impl FromStr for Permission {
             "users:create" => Ok(Self::UsersCreate),
             "users:read" => Ok(Self::UsersRead),
             "users:delete" => Ok(Self::UsersDelete),
+            "groups:create" => Ok(Self::GroupsCreate),
+            "groups:read" => Ok(Self::GroupsRead),
+            "groups:delete" => Ok(Self::GroupsDelete),
             _ => Err(Error::InvalidPermission(value.to_owned())),
         }
     }
@@ -77,7 +89,7 @@ mod tests {
     use super::*;
     use std::str::FromStr;
 
-    const PERMISSIONS: [(Permission, &str); 10] = [
+    const PERMISSIONS: [(Permission, &str); 13] = [
         (Permission::RolesCreate, "roles:create"),
         (Permission::RolesRead, "roles:read"),
         (Permission::RolesUpdate, "roles:update"),
@@ -88,6 +100,9 @@ mod tests {
         (Permission::UsersCreate, "users:create"),
         (Permission::UsersRead, "users:read"),
         (Permission::UsersDelete, "users:delete"),
+        (Permission::GroupsCreate, "groups:create"),
+        (Permission::GroupsRead, "groups:read"),
+        (Permission::GroupsDelete, "groups:delete"),
     ];
 
     #[test]
