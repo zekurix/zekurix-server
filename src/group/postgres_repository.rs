@@ -51,7 +51,11 @@ impl GroupRepository for PostgresGroupRepository {
     }
 
     #[instrument(skip(self), level = "info", ret, err(level = "info"))]
-    async fn list_group_parents(&self, _id: GroupId, _recursive: bool) -> Result<Vec<GroupSummary>> {
+    async fn list_group_parents(
+        &self,
+        _id: GroupId,
+        _recursive: bool,
+    ) -> Result<Vec<GroupSummary>> {
         Err(Error::InternalError(anyhow::anyhow!("todo")))
     }
 
