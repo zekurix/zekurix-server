@@ -10,7 +10,7 @@ use problem_details::ProblemDetails;
 use thiserror::Error;
 
 use crate::authorization::{Permission, RoleId, RoleName};
-use crate::group::MemberId;
+use crate::group::{GroupId, MemberId};
 use crate::identity::{Identity, Issuer, Subject};
 use crate::user::UserId;
 
@@ -96,6 +96,9 @@ pub enum Error {
 
     #[error("cannot remove the last super-admin")]
     CannotRemoveLastSuperAdmin,
+
+    #[error("group '{0}' not found")]
+    GroupNotFound(GroupId),
 
     #[error("duplicate member: {0}")]
     DuplicateMember(MemberId),

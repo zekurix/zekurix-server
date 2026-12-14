@@ -148,6 +148,12 @@ impl From<Error> for ProblemDetails {
                 .with_status(StatusCode::CONFLICT)
                 .with_detail("The last super-admin cannot be removed."),
 
+            Error::GroupNotFound(id) => ProblemDetails::new()
+                .with_type(problem_type::group::NOT_FOUND.as_uri())
+                .with_title("Group Not Found")
+                .with_status(StatusCode::NOT_FOUND)
+                .with_detail(format!("Group '{id}' was not found.")),
+
             Error::InvalidPermission(permission) => ProblemDetails::new()
                 .with_type(problem_type::permission::INVALID.as_uri())
                 .with_title("Invalid Permission")
@@ -175,7 +181,7 @@ impl From<Error> for ProblemDetails {
 mod tests {
     use super::*;
     use crate::authorization::{Permission, RoleId, RoleName};
-    use crate::group::MemberId;
+    use crate::group::{GroupId, MemberId};
     use crate::identity::{Identity, Issuer, Subject};
     use crate::user::UserId;
 
@@ -664,6 +670,23 @@ mod tests {
         assert_eq!(problem.title, Some("User Not Found".to_string()));
         assert_eq!(problem.status, Some(StatusCode::NOT_FOUND));
         assert_eq!(problem.detail, Some(format!("User '{id}' was not found.")));
+    }
+
+    #[test]
+    fn group_not_found_maps_to_not_found() {
+        let id = GroupId::new();
+        let error = Error::GroupNotFound(id);
+        let problem = ProblemDetails::from(error);
+
+        assert_eq!(
+            problem.r#type,
+            Some(problem_details::ProblemType::from(
+                problem_type::group::NOT_FOUND.as_uri()
+            ))
+        );
+        assert_eq!(problem.title, Some("Group Not Found".to_string()));
+        assert_eq!(problem.status, Some(StatusCode::NOT_FOUND));
+        assert_eq!(problem.detail, Some(format!("Group '{id}' was not found.")));
     }
 
     #[test]
