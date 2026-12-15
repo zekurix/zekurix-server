@@ -33,6 +33,18 @@ impl Group {
         Ok(Self::from_parts(id, members))
     }
 
+    pub fn id(&self) -> GroupId {
+        self.id
+    }
+
+    pub fn members(&self) -> &[MemberId] {
+        &self.members
+    }
+
+    pub fn into_parts(self) -> (GroupId, Vec<MemberId>) {
+        (self.id, self.members)
+    }
+
     fn validate_unique_members(members: &[MemberId]) -> Result<()> {
         let mut seen = HashSet::with_capacity(members.len());
 
@@ -63,8 +75,8 @@ mod tests {
 
         let group = Group::new(vec![member]);
 
-        assert_ne!(group.id, GroupId::nil());
-        assert_eq!(group.members, vec![member]);
+        assert_ne!(group.id(), GroupId::nil());
+        assert_eq!(group.members(), &[member]);
     }
 
     #[test]
@@ -72,7 +84,7 @@ mod tests {
         let group1 = Group::new(Vec::new());
         let group2 = Group::new(Vec::new());
 
-        assert_ne!(group1.id, group2.id);
+        assert_ne!(group1.id(), group2.id());
     }
 
     #[test]
@@ -86,15 +98,15 @@ mod tests {
         ])
         .unwrap();
 
-        assert_eq!(group.members.len(), 2);
-        assert_ne!(group.id, GroupId::nil());
+        assert_eq!(group.members().len(), 2);
+        assert_ne!(group.id(), GroupId::nil());
     }
 
     #[test]
     fn try_new_accepts_no_members() {
         let group = Group::try_new(Vec::new()).unwrap();
 
-        assert!(group.members.is_empty());
+        assert!(group.members().is_empty());
     }
 
     #[test]
@@ -116,8 +128,8 @@ mod tests {
 
         let group = Group::from_parts(id, vec![member]);
 
-        assert_eq!(group.id, id);
-        assert_eq!(group.members, vec![member]);
+        assert_eq!(group.id(), id);
+        assert_eq!(group.members(), &[member]);
     }
 
     #[test]
@@ -127,8 +139,8 @@ mod tests {
 
         let group = Group::try_from_parts(id, vec![member]).unwrap();
 
-        assert_eq!(group.id, id);
-        assert_eq!(group.members, vec![member]);
+        assert_eq!(group.id(), id);
+        assert_eq!(group.members(), &[member]);
     }
 
     #[test]
@@ -147,7 +159,19 @@ mod tests {
     fn default_creates_an_empty_group() {
         let group = Group::default();
 
-        assert_ne!(group.id, GroupId::nil());
-        assert!(group.members.is_empty());
+        assert_ne!(group.id(), GroupId::nil());
+        assert!(group.members().is_empty());
+    }
+
+    #[test]
+    fn into_parts_moves_the_group_data_out() {
+        let id = GroupId::new();
+        let member = MemberId::Group(GroupId::new());
+
+        let group = Group::from_parts(id, vec![member]);
+        let (actual_id, actual_members) = group.into_parts();
+
+        assert_eq!(actual_id, id);
+        assert_eq!(actual_members, vec![member]);
     }
 }
