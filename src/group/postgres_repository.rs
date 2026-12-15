@@ -22,6 +22,12 @@ impl PostgresGroupRepository {
 impl GroupRepository for PostgresGroupRepository {
     #[instrument(skip(self), level = "info", ret, err(level = "info"))]
     async fn create_group(&self, group: Group) -> Result<Group> {
+        if !group.members().is_empty() {
+            return Err(Error::InternalError(anyhow::anyhow!(
+                "cannot create a group with members"
+            )));
+        }
+
         sqlx::query("INSERT INTO groups (id) VALUES ($1)")
             .bind(group.id())
             .execute(&self.pool)
