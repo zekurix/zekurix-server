@@ -5,6 +5,7 @@ use tokio::sync::Barrier;
 use zekurix_server::{
     authorization::{AuthorizationRepository, PostgresAuthorizationRepository},
     error::Error,
+    group::{Group, GroupRepository, MemberId, PostgresGroupRepository},
     user::{PostgresUserRepository, UserId, UserRepository},
 };
 
@@ -394,5 +395,45 @@ async fn should_preserve_last_super_admin_when_deleting_and_unassigning_concurre
             remaining[0] == user1.id || remaining[0] == user2.id,
             "unexpected remaining super-admin at iteration {iteration}"
         );
+    }
+}
+
+#[tokio::test]
+async fn should_remove_group_memberships_when_deleting_user() {
+    // Delete a user belonging to multiple groups.
+    // Verify that all group memberships are removed.
+    // Verify that the groups themselves still exist.
+    let harness = TestHarness::new().await;
+    let group_repository = PostgresGroupRepository::new(harness.pool.clone());
+
+    let (user, identity) = user_with_identity("test-issuer", "test-subject");
+    let group1 = Group::default();
+    let group2 = Group::default();
+
+    harness
+        .repository
+        .create(user.clone(), identity)
+        .await
+        .unwrap();
+
+    for group in [&group1, &group2] {
+        group_repository.create_group(group.clone()).await.unwrap();
+
+        group_repository
+            .add_member_to_group(group.id(), MemberId::User(user.id))
+            .await
+            .unwrap();
+    }
+
+    harness
+        .repository
+        .delete(user.id, harness.super_admin_role_id)
+        .await
+        .unwrap();
+
+    for group in [&group1, &group2] {
+        let retrieved = group_repository.get_group(group.id()).await.unwrap();
+
+        assert_eq!(retrieved, *group);
     }
 }
