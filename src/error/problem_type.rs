@@ -118,6 +118,9 @@ pub mod group {
 
     pub const DUPLICATE_MEMBER: ProblemType =
         ProblemType::new("https://api.zekurix.com/problems/group/duplicate-member");
+
+    pub const MEMBERSHIP_CYCLE: ProblemType =
+        ProblemType::new("https://api.zekurix.com/problems/group/membership-cycle");
 }
 
 #[cfg(test)]
@@ -149,6 +152,7 @@ mod tests {
     #[test_case(role::CANNOT_REMOVE_LAST_SUPER_ADMIN, "role/cannot-remove-last-super-admin" ; "cannot remove last super admin")]
     #[test_case(group::NOT_FOUND, "group/not-found" ; "group not found")]
     #[test_case(group::DUPLICATE_MEMBER, "group/duplicate-member" ; "duplicate group member")]
+    #[test_case(group::MEMBERSHIP_CYCLE, "group/membership-cycle" ; "group membership cycle")]
     fn internal_server_error_uri(problem_type: ProblemType, expected_uri: &str) {
         let uri = format!("https://api.zekurix.com/problems/{expected_uri}");
         assert_eq!(problem_type.as_uri(), uri.parse::<Uri>().unwrap());

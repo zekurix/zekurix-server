@@ -102,6 +102,9 @@ pub enum Error {
 
     #[error("duplicate member: {0}")]
     DuplicateMember(MemberId),
+
+    #[error("group membership cycle detected")]
+    GroupMembershipCycle,
 }
 
 pub type Result<T> = std::result::Result<T, Error>;

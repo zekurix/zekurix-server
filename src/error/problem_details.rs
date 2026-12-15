@@ -172,6 +172,14 @@ impl From<Error> for ProblemDetails {
                 .with_status(StatusCode::UNPROCESSABLE_ENTITY)
                 .with_detail(format!("The group member '{member_id}' is duplicated.")),
 
+            Error::GroupMembershipCycle => ProblemDetails::new()
+                .with_type(problem_type::group::MEMBERSHIP_CYCLE.as_uri())
+                .with_title("Group Membership Cycle")
+                .with_status(StatusCode::CONFLICT)
+                .with_detail(
+                    "Adding this group member would create a membership cycle.".to_string(),
+                ),
+
             _ => internal_server_error(),
         }
     }
@@ -706,6 +714,25 @@ mod tests {
         assert_eq!(
             problem.detail,
             Some(format!("The group member '{member_id}' is duplicated."))
+        );
+    }
+
+    #[test]
+    fn group_membership_cycle_maps_to_conflict() {
+        let error = Error::GroupMembershipCycle;
+        let problem = ProblemDetails::from(error);
+
+        assert_eq!(
+            problem.r#type,
+            Some(problem_details::ProblemType::from(
+                problem_type::group::MEMBERSHIP_CYCLE.as_uri()
+            ))
+        );
+        assert_eq!(problem.title, Some("Group Membership Cycle".to_string()));
+        assert_eq!(problem.status, Some(StatusCode::CONFLICT));
+        assert_eq!(
+            problem.detail,
+            Some("Adding this group member would create a membership cycle.".to_string())
         );
     }
 
