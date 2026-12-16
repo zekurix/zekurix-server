@@ -6,6 +6,7 @@ use crate::authorization::{
     AuthorizationBootstrapRepository, AuthorizationRepository,
     PostgresAuthorizationBootstrapRepository, PostgresAuthorizationRepository,
 };
+use crate::group::{GroupRepository, PostgresGroupRepository};
 use crate::identity::{IdentityRepository, PostgresIdentityRepository};
 use crate::user::{PostgresUserRepository, UserRepository};
 
@@ -14,6 +15,7 @@ pub struct Repositories {
     pub user: Arc<dyn UserRepository>,
     pub authorization: Arc<dyn AuthorizationRepository>,
     pub authorization_bootstrap: Arc<dyn AuthorizationBootstrapRepository>,
+    pub group: Arc<dyn GroupRepository>,
 }
 
 impl Repositories {
@@ -25,6 +27,7 @@ impl Repositories {
             authorization_bootstrap: Arc::new(PostgresAuthorizationBootstrapRepository::new(
                 pool.clone(),
             )),
+            group: Arc::new(PostgresGroupRepository::new(pool.clone())),
         }
     }
 }
