@@ -4,6 +4,7 @@ use async_trait::async_trait;
 
 use crate::authorization::{AuthorizationBootstrapService, AuthorizationService};
 use crate::error::Result;
+use crate::group::GroupService;
 use crate::health::{HealthCheck, HealthStatus};
 use crate::identity::{AuthenticationService, JwksService};
 use crate::openapi::OpenApiService;
@@ -19,6 +20,7 @@ pub struct Services {
     pub authentication: AuthenticationService,
     pub user: UserService,
     pub authorization: AuthorizationService,
+    pub group: GroupService,
 }
 
 impl Services {
@@ -59,12 +61,15 @@ impl Services {
         let authorization =
             AuthorizationService::new(repositories.authorization.clone(), builtin_roles)?;
 
+        let group = GroupService::new(repositories.group.clone());
+
         Ok(Self {
             openapi,
             jwks,
             authentication,
             user,
             authorization,
+            group,
         })
     }
 }
