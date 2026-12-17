@@ -15,7 +15,9 @@ impl GroupService {
         Self { repository }
     }
 
-    pub async fn create_group(&self, group: Group) -> Result<Group> {
+    pub async fn create_group(&self) -> Result<Group> {
+        let group = Group::new(Vec::new());
+
         self.repository.create_group(group).await
     }
 
@@ -69,32 +71,27 @@ mod tests {
 
     #[tokio::test]
     async fn should_create_group() {
-        let group = Group::default();
-        let expected_id = group.id();
-
         let mut repository = MockGroupRepository::new();
         repository
             .expect_create_group()
-            .withf(move |group| group.id() == expected_id)
+            .withf(|group| group.members().is_empty())
             .times(1)
             .return_once(Ok);
 
-        let created = service(repository).create_group(group).await.unwrap();
+        let created = service(repository).create_group().await.unwrap();
 
-        assert_eq!(created.id(), expected_id);
+        assert!(created.members().is_empty());
     }
 
     #[tokio::test]
     async fn should_propagate_create_group_error() {
-        let group = Group::default();
-
         let mut repository = MockGroupRepository::new();
         repository
             .expect_create_group()
             .times(1)
             .return_once(|_| Err(Error::InternalError(anyhow::anyhow!("error"))));
 
-        let result = service(repository).create_group(group).await;
+        let result = service(repository).create_group().await;
 
         assert!(matches!(result, Err(Error::InternalError(_))));
     }
