@@ -14,8 +14,9 @@ use crate::authorization::permission::{
 };
 use crate::authorization::{PermissionsResponse, RoleId, RoleSummariesResponse};
 use crate::error::Result;
+use crate::group::GroupSummariesResponse;
 use crate::identity::CurrentUserId;
-use crate::router::{ApiJson, ApiPath, PaginationQuery};
+use crate::router::{ApiJson, ApiPath, PaginationQuery, RecursiveQuery};
 
 use super::{
     UserId,
@@ -138,4 +139,18 @@ pub async fn list_user_permissions(
         .await?;
 
     Ok(Json(permissions.into()))
+}
+
+pub async fn list_user_groups(
+    State(application): State<Arc<Application>>,
+    ApiPath(id): ApiPath<UserId>,
+    RecursiveQuery(recursive): RecursiveQuery,
+) -> Result<Json<GroupSummariesResponse>> {
+    let groups = application
+        .services
+        .group
+        .list_user_groups(id, recursive)
+        .await?;
+
+    Ok(Json(groups.into()))
 }
