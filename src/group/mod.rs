@@ -1,3 +1,4 @@
+mod dto;
 mod entity;
 mod id;
 mod member_id;
@@ -6,6 +7,7 @@ mod repository;
 mod service;
 mod summary;
 
+pub use dto::{GroupResponse, GroupSummariesResponse, PaginatedGroupSummariesResponse};
 pub use entity::Group;
 pub use id::GroupId;
 pub use member_id::MemberId;
