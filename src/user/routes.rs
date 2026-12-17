@@ -23,4 +23,5 @@ pub fn router() -> Router<Arc<Application>> {
             put(handlers::assign_role_to_user).delete(handlers::unassign_role_from_user),
         )
         .route("/{id}/permissions", get(handlers::list_user_permissions))
+        .route("/{id}/groups", get(handlers::list_user_groups))
 }

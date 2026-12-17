@@ -16,6 +16,7 @@ use tracing::{info_span, warn};
 
 use crate::authorization;
 use crate::error::Error;
+use crate::group;
 use crate::health;
 use crate::identity::authenticate;
 use crate::openapi;
@@ -45,6 +46,7 @@ fn api_v1_router(application: Arc<Application>) -> Router<Arc<Application>> {
         .nest("/permissions", authorization::permissions_router())
         .nest("/roles", authorization::roles_router())
         .nest("/users", user::router())
+        .nest("/groups", group::router())
         .route_layer(middleware::from_fn_with_state(application, authenticate))
 }
 
