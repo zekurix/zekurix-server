@@ -10,7 +10,7 @@ use crate::server::harness::TestHarness;
 use super::models::UserResponse;
 use super::requests::{assign_role, create_user as request_create_user, get_current_user};
 
-pub(super) async fn create_user(harness: &TestHarness, subject: &str) -> UserResponse {
+pub(crate) async fn create_user(harness: &TestHarness, subject: &str) -> UserResponse {
     let issuer = harness
         .settings
         .authentication
