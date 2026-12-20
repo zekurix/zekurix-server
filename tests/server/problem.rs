@@ -169,3 +169,19 @@ pub(super) fn assert_user_already_exists(response: &TestResponse) {
         "https://api.zekurix.com/problems/user/already-exists",
     );
 }
+
+pub(super) fn assert_group_not_found(response: &TestResponse) {
+    assert_problem(
+        response,
+        StatusCode::NOT_FOUND,
+        "https://api.zekurix.com/problems/group/not-found",
+    );
+}
+
+pub(super) fn assert_group_membership_cycle(response: &TestResponse) {
+    assert_problem(
+        response,
+        StatusCode::CONFLICT,
+        "https://api.zekurix.com/problems/group/membership-cycle",
+    );
+}

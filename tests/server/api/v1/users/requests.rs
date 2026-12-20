@@ -103,3 +103,21 @@ pub(super) async fn list_user_permissions(
         .add_header(header::AUTHORIZATION, harness.authentication.header(actor))
         .await
 }
+
+pub(super) async fn list_user_groups(
+    harness: &TestHarness,
+    user_id: &str,
+    query: Option<&str>,
+    actor: &str,
+) -> TestResponse {
+    let uri = match query {
+        Some(query) => format!("/api/v1/users/{user_id}/groups?{query}"),
+        None => format!("/api/v1/users/{user_id}/groups"),
+    };
+
+    harness
+        .server
+        .get(&uri)
+        .add_header(header::AUTHORIZATION, harness.authentication.header(actor))
+        .await
+}

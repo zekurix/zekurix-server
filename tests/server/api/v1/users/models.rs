@@ -4,8 +4,8 @@ use crate::server::pagination::PaginationResponse;
 
 #[derive(Debug, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
-pub(super) struct UserResponse {
-    pub(super) id: String,
+pub(crate) struct UserResponse {
+    pub(crate) id: String,
 }
 
 #[derive(Debug, Deserialize, PartialEq, Eq)]
