@@ -1,0 +1,89 @@
+components:
+  schemas:
+    GroupId:
+      description: Unique identifier of a group.
+      type: string
+      format: uuid
+      example: 01a2a4e1-9b9d-728a-9aba-616ad32d61a4
+
+    Member:
+      description: A member of a group.
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - type
+      properties:
+        id:
+          description: Unique identifier of the member.
+          type: string
+          format: uuid
+          example: 01a05d6f-ca97-7801-8c05-097d2e1c727a
+        type:
+          description: Type of the member identifier.
+          type: string
+          enum:
+            - user
+            - group
+    examples:
+      - id: 01a05d6f-ca97-7801-8c05-097d2e1c727a
+        type: user
+      - id: 01a2a4e1-9b9d-728a-9aba-616ad32d61a4
+        type: group
+
+    GroupResponse:
+      description: Response containing group details.
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - members
+      properties:
+        id:
+          $ref: "#/components/schemas/GroupId"
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/Member"
+
+    GroupSummaryResponse:
+      description: Response containing a group summary.
+      type: object
+      additionalProperties: false
+      required:
+        - id
+      properties:
+        id:
+          $ref: "#/components/schemas/GroupId"
+
+    GroupSummariesResponse:
+      description: Response containing group summaries.
+      type: object
+      additionalProperties: false
+      required:
+        - groups
+      properties:
+        groups:
+          type: array
+          items:
+            $ref: "#/components/schemas/GroupSummaryResponse"
+
+    PaginatedGroupSummariesResponse:
+      description: Response containing a paginated list of group summaries.
+      type: object
+      additionalProperties: false
+      required:
+        - groups
+        - pagination
+      properties:
+        groups:
+          type: array
+          items:
+            $ref: "#/components/schemas/GroupSummaryResponse"
+        pagination:
+          $ref: "./../common/schemas.yaml#/components/schemas/Pagination"
+
+    Recursive:
+      description: Whether to include indirect memberships recursively.
+      type: boolean
+      default: false

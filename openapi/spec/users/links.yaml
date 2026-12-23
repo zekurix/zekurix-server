@@ -31,3 +31,11 @@ components:
       description: >-
         The user identifier returned by this operation can be used as the id parameter of
         the listUserPermissions operation.
+
+    ListUserGroupsById:
+      operationId: listUserGroups
+      parameters:
+        id: "$response.body#/id"
+      description: >-
+        The user identifier returned by this operation can be used as the id parameter of
+        the listUserGroups operation.

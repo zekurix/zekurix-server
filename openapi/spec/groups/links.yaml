@@ -1,0 +1,25 @@
+components:
+  links:
+    GetGroupById:
+      operationId: getGroup
+      parameters:
+        id: "$response.body#/id"
+      description: >-
+        The group identifier returned by this operation can be used as the id parameter of
+        the getGroup operation.
+
+    DeleteGroupById:
+      operationId: deleteGroup
+      parameters:
+        id: "$response.body#/id"
+      description: >-
+        The group identifier returned by this operation can be used as the id parameter of
+        the deleteGroup operation.
+
+    ListGroupParentsById:
+      operationId: listGroupParents
+      parameters:
+        id: "$response.body#/id"
+      description: >-
+        The group identifier returned by this operation can be used as the id parameter of
+        the listGroupParents operation.

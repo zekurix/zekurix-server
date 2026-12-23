@@ -51,6 +51,10 @@
     {
       "name": "users",
       "description": "User management endpoints."
+    },
+    {
+      "name": "groups",
+      "description": "Group management endpoints."
     }
   ],
   "paths": {
@@ -538,6 +542,9 @@
               },
               "ListUserPermissionsById": {
                 "$ref": "#/components/links/ListUserPermissionsById"
+              },
+              "ListUserGroupsById": {
+                "$ref": "#/components/links/ListUserGroupsById"
               }
             }
           },
@@ -662,6 +669,9 @@
               },
               "ListUserPermissionsById": {
                 "$ref": "#/components/links/ListUserPermissionsById"
+              },
+              "ListUserGroupsById": {
+                "$ref": "#/components/links/ListUserGroupsById"
               }
             }
           },
@@ -720,6 +730,9 @@
               },
               "ListUserPermissionsById": {
                 "$ref": "#/components/links/ListUserPermissionsById"
+              },
+              "ListUserGroupsById": {
+                "$ref": "#/components/links/ListUserGroupsById"
               }
             }
           },
@@ -995,6 +1008,535 @@
           }
         }
       }
+    },
+    "/api/v1/users/{id}/groups": {
+      "get": {
+        "tags": [
+          "users"
+        ],
+        "summary": "List groups containing a user.",
+        "description": "Returns the groups containing the specified user, optionally including nested group memberships.",
+        "operationId": "listUserGroups",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/X-Request-Id"
+          },
+          {
+            "$ref": "#/components/parameters/UserId"
+          },
+          {
+            "$ref": "#/components/parameters/Recursive"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User groups retrieved successfully.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupSummariesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/UserNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "504": {
+            "$ref": "#/components/responses/GatewayTimeout"
+          }
+        }
+      }
+    },
+    "/api/v1/groups": {
+      "post": {
+        "tags": [
+          "groups"
+        ],
+        "summary": "Create a group.",
+        "description": "Creates an empty group and returns its details.",
+        "operationId": "createGroup",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/X-Request-Id"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Group created successfully.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              },
+              "Location": {
+                "description": "URI of the created group resource.",
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference",
+                  "example": "/api/v1/groups/01a2a4e1-9b9d-728a-9aba-616ad32d61a4"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupResponse"
+                }
+              }
+            },
+            "links": {
+              "GetGroupById": {
+                "$ref": "#/components/links/GetGroupById"
+              },
+              "DeleteGroupById": {
+                "$ref": "#/components/links/DeleteGroupById"
+              },
+              "ListGroupParentsById": {
+                "$ref": "#/components/links/ListGroupParentsById"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "504": {
+            "$ref": "#/components/responses/GatewayTimeout"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "groups"
+        ],
+        "summary": "List groups.",
+        "description": "Returns a paginated list of groups.",
+        "operationId": "listGroups",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/X-Request-Id"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          },
+          {
+            "$ref": "#/components/parameters/Offset"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Groups retrieved successfully.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedGroupSummariesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "504": {
+            "$ref": "#/components/responses/GatewayTimeout"
+          }
+        }
+      }
+    },
+    "/api/v1/groups/{id}": {
+      "get": {
+        "tags": [
+          "groups"
+        ],
+        "summary": "Retrieve a group.",
+        "description": "Returns the details of the group identified by the provided ID.",
+        "operationId": "getGroup",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/X-Request-Id"
+          },
+          {
+            "$ref": "#/components/parameters/GroupId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Group retrieved successfully.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupResponse"
+                }
+              }
+            },
+            "links": {
+              "DeleteGroupById": {
+                "$ref": "#/components/links/DeleteGroupById"
+              },
+              "ListGroupParentsById": {
+                "$ref": "#/components/links/ListGroupParentsById"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/GroupNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "504": {
+            "$ref": "#/components/responses/GatewayTimeout"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "groups"
+        ],
+        "summary": "Delete a group.",
+        "description": "Deletes the group identified by the provided ID.",
+        "operationId": "deleteGroup",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/X-Request-Id"
+          },
+          {
+            "$ref": "#/components/parameters/GroupId"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Group deleted successfully.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/GroupNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "504": {
+            "$ref": "#/components/responses/GatewayTimeout"
+          }
+        }
+      }
+    },
+    "/api/v1/groups/{group_id}/groups/{member_id}": {
+      "put": {
+        "tags": [
+          "groups"
+        ],
+        "summary": "Add a group member to a group.",
+        "description": "Adds the specified group as a member of the group identified by the provided ID. Adding the target group to itself or creating a membership cycle is forbidden. This operation is idempotent: adding an existing member leaves the group unchanged.",
+        "operationId": "addGroupMemberToGroup",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/X-Request-Id"
+          },
+          {
+            "$ref": "#/components/parameters/GroupIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/GroupMemberId"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Group member added successfully.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/GroupOrGroupMemberNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/GroupMembershipCycle"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "504": {
+            "$ref": "#/components/responses/GatewayTimeout"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "groups"
+        ],
+        "summary": "Remove a group member from a group.",
+        "description": "Removes the specified group from the group identified by the provided ID. This operation is idempotent: removing a member that is not present leaves the group unchanged.",
+        "operationId": "removeGroupMemberFromGroup",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/X-Request-Id"
+          },
+          {
+            "$ref": "#/components/parameters/GroupIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/GroupMemberId"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Group member removed successfully.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/GroupOrGroupMemberNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "504": {
+            "$ref": "#/components/responses/GatewayTimeout"
+          }
+        }
+      }
+    },
+    "/api/v1/groups/{group_id}/users/{member_id}": {
+      "put": {
+        "tags": [
+          "groups"
+        ],
+        "summary": "Add a user member to a group.",
+        "description": "Adds the specified user as a member of the group identified by the provided ID. This operation is idempotent: adding an existing member leaves the group unchanged.",
+        "operationId": "addUserMemberToGroup",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/X-Request-Id"
+          },
+          {
+            "$ref": "#/components/parameters/GroupIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/UserMemberId"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "User member added successfully.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/GroupOrUserMemberNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "504": {
+            "$ref": "#/components/responses/GatewayTimeout"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "groups"
+        ],
+        "summary": "Remove a user member from a group.",
+        "description": "Removes the specified user from the group identified by the provided ID. This operation is idempotent: removing a member that is not present leaves the group unchanged.",
+        "operationId": "removeUserMemberFromGroup",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/X-Request-Id"
+          },
+          {
+            "$ref": "#/components/parameters/GroupIdPath"
+          },
+          {
+            "$ref": "#/components/parameters/UserMemberId"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "User member removed successfully.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/GroupOrUserMemberNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "504": {
+            "$ref": "#/components/responses/GatewayTimeout"
+          }
+        }
+      }
+    },
+    "/api/v1/groups/{id}/parents": {
+      "get": {
+        "tags": [
+          "groups"
+        ],
+        "summary": "List parent groups.",
+        "description": "Returns the groups that contain the specified group, optionally including nested parent groups.",
+        "operationId": "listGroupParents",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/X-Request-Id"
+          },
+          {
+            "$ref": "#/components/parameters/GroupId"
+          },
+          {
+            "$ref": "#/components/parameters/Recursive"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Parent groups retrieved successfully.",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/X-Request-Id"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupSummariesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/GroupNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "504": {
+            "$ref": "#/components/responses/GatewayTimeout"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1076,6 +1618,51 @@
         "required": true,
         "schema": {
           "$ref": "#/components/schemas/RoleId"
+        }
+      },
+      "Recursive": {
+        "name": "recursive",
+        "in": "query",
+        "description": "Whether to include indirect memberships recursively.",
+        "required": false,
+        "schema": {
+          "$ref": "#/components/schemas/Recursive"
+        }
+      },
+      "GroupId": {
+        "name": "id",
+        "in": "path",
+        "description": "Unique identifier of the group.",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/GroupId"
+        }
+      },
+      "GroupIdPath": {
+        "name": "group_id",
+        "in": "path",
+        "description": "Unique identifier of the group.",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/GroupId"
+        }
+      },
+      "GroupMemberId": {
+        "name": "member_id",
+        "in": "path",
+        "description": "Unique identifier of the group member.",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/GroupId"
+        }
+      },
+      "UserMemberId": {
+        "name": "member_id",
+        "in": "path",
+        "description": "Unique identifier of the user member.",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/UserId"
         }
       }
     },
@@ -1523,6 +2110,111 @@
             "roles:delete"
           ]
         }
+      },
+      "Recursive": {
+        "description": "Whether to include indirect memberships recursively.",
+        "type": "boolean",
+        "default": false
+      },
+      "GroupId": {
+        "description": "Unique identifier of a group.",
+        "type": "string",
+        "format": "uuid",
+        "example": "01a2a4e1-9b9d-728a-9aba-616ad32d61a4"
+      },
+      "GroupSummaryResponse": {
+        "description": "Response containing a group summary.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/GroupId"
+          }
+        }
+      },
+      "GroupSummariesResponse": {
+        "description": "Response containing group summaries.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "groups"
+        ],
+        "properties": {
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GroupSummaryResponse"
+            }
+          }
+        }
+      },
+      "PaginatedGroupSummariesResponse": {
+        "description": "Response containing a paginated list of group summaries.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "groups",
+          "pagination"
+        ],
+        "properties": {
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GroupSummaryResponse"
+            }
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        }
+      },
+      "Member": {
+        "description": "A member of a group.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "type"
+        ],
+        "properties": {
+          "id": {
+            "description": "Unique identifier of the member.",
+            "type": "string",
+            "format": "uuid",
+            "example": "01a05d6f-ca97-7801-8c05-097d2e1c727a"
+          },
+          "type": {
+            "description": "Type of the member identifier.",
+            "type": "string",
+            "enum": [
+              "user",
+              "group"
+            ]
+          }
+        }
+      },
+      "GroupResponse": {
+        "description": "Response containing group details.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "members"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/GroupId"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Member"
+            }
+          }
+        }
       }
     },
     "responses": {
@@ -1738,6 +2430,66 @@
             }
           }
         }
+      },
+      "GroupNotFound": {
+        "description": "Group not found.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/X-Request-Id"
+          }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "GroupOrGroupMemberNotFound": {
+        "description": "The group or specified group member was not found.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/X-Request-Id"
+          }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "GroupMembershipCycle": {
+        "description": "Adding the group member would create a membership cycle.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/X-Request-Id"
+          }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "GroupOrUserMemberNotFound": {
+        "description": "The group or specified user member was not found.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/X-Request-Id"
+          }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
       }
     },
     "links": {
@@ -1789,6 +2541,34 @@
           "id": "$response.body#/id"
         },
         "description": "The user identifier returned by this operation can be used as the id parameter of the listUserPermissions operation."
+      },
+      "ListUserGroupsById": {
+        "operationId": "listUserGroups",
+        "parameters": {
+          "id": "$response.body#/id"
+        },
+        "description": "The user identifier returned by this operation can be used as the id parameter of the listUserGroups operation."
+      },
+      "GetGroupById": {
+        "operationId": "getGroup",
+        "parameters": {
+          "id": "$response.body#/id"
+        },
+        "description": "The group identifier returned by this operation can be used as the id parameter of the getGroup operation."
+      },
+      "DeleteGroupById": {
+        "operationId": "deleteGroup",
+        "parameters": {
+          "id": "$response.body#/id"
+        },
+        "description": "The group identifier returned by this operation can be used as the id parameter of the deleteGroup operation."
+      },
+      "ListGroupParentsById": {
+        "operationId": "listGroupParents",
+        "parameters": {
+          "id": "$response.body#/id"
+        },
+        "description": "The group identifier returned by this operation can be used as the id parameter of the listGroupParents operation."
       }
     }
   }

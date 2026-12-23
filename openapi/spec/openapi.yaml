@@ -32,6 +32,8 @@ tags:
     description: Role management endpoints.
   - name: users
     description: User management endpoints.
+  - name: groups
+    description: Group management endpoints.
 
 security:
   - bearerAuth: []
@@ -66,6 +68,24 @@ paths:
 
   /api/v1/users/{id}/permissions:
     $ref: "./users/paths.yaml#/paths/~1users~1{id}~1permissions"
+
+  /api/v1/users/{id}/groups:
+    $ref: "./users/paths.yaml#/paths/~1users~1{id}~1groups"
+
+  /api/v1/groups:
+    $ref: "./groups/paths.yaml#/paths/~1groups"
+
+  /api/v1/groups/{id}:
+    $ref: "./groups/paths.yaml#/paths/~1groups~1{id}"
+
+  /api/v1/groups/{group_id}/groups/{member_id}:
+    $ref: "./groups/paths.yaml#/paths/~1groups~1{group_id}~1groups~1{member_id}"
+
+  /api/v1/groups/{group_id}/users/{member_id}:
+    $ref: "./groups/paths.yaml#/paths/~1groups~1{group_id}~1users~1{member_id}"
+
+  /api/v1/groups/{id}/parents:
+    $ref: "./groups/paths.yaml#/paths/~1groups~1{id}~1parents"
 
 components:
   securitySchemes:

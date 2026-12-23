@@ -1,0 +1,382 @@
+paths:
+  /groups:
+    post:
+      tags:
+        - groups
+      summary: Create a group.
+      description: >-
+        Creates an empty group and returns its details.
+      operationId: createGroup
+
+      parameters:
+        - $ref: "./../common/parameters.yaml#/components/parameters/X-Request-Id"
+
+      responses:
+        "201":
+          description: Group created successfully.
+          headers:
+            X-Request-Id:
+              $ref: "./../common/headers.yaml#/components/headers/X-Request-Id"
+            Location:
+              description: URI of the created group resource.
+              schema:
+                type: string
+                format: uri-reference
+                example: /api/v1/groups/01a2a4e1-9b9d-728a-9aba-616ad32d61a4
+          content:
+            application/json:
+              schema:
+                $ref: "./schemas.yaml#/components/schemas/GroupResponse"
+
+          links:
+            GetGroupById:
+              $ref: "./links.yaml#/components/links/GetGroupById"
+            DeleteGroupById:
+              $ref: "./links.yaml#/components/links/DeleteGroupById"
+            ListGroupParentsById:
+              $ref: "./links.yaml#/components/links/ListGroupParentsById"
+
+        "400":
+          $ref: "./../common/responses.yaml#/components/responses/BadRequest"
+
+        "401":
+          $ref: "./../common/responses.yaml#/components/responses/Unauthorized"
+
+        "403":
+          $ref: "./../common/responses.yaml#/components/responses/Forbidden"
+
+        "500":
+          $ref: "./../common/responses.yaml#/components/responses/InternalServerError"
+
+        "504":
+          $ref: "./../common/responses.yaml#/components/responses/GatewayTimeout"
+
+    get:
+      tags:
+        - groups
+      summary: List groups.
+      description: >-
+        Returns a paginated list of groups.
+      operationId: listGroups
+
+      parameters:
+        - $ref: "./../common/parameters.yaml#/components/parameters/X-Request-Id"
+        - $ref: "./../common/parameters.yaml#/components/parameters/Limit"
+        - $ref: "./../common/parameters.yaml#/components/parameters/Offset"
+
+      responses:
+        "200":
+          description: Groups retrieved successfully.
+          headers:
+            X-Request-Id:
+              $ref: "./../common/headers.yaml#/components/headers/X-Request-Id"
+          content:
+            application/json:
+              schema:
+                $ref: "./schemas.yaml#/components/schemas/PaginatedGroupSummariesResponse"
+
+        "400":
+          $ref: "./../common/responses.yaml#/components/responses/BadRequest"
+
+        "401":
+          $ref: "./../common/responses.yaml#/components/responses/Unauthorized"
+
+        "403":
+          $ref: "./../common/responses.yaml#/components/responses/Forbidden"
+
+        "500":
+          $ref: "./../common/responses.yaml#/components/responses/InternalServerError"
+
+        "504":
+          $ref: "./../common/responses.yaml#/components/responses/GatewayTimeout"
+
+  /groups/{id}:
+    get:
+      tags:
+        - groups
+      summary: Retrieve a group.
+      description: >-
+        Returns the details of the group identified by the provided ID.
+      operationId: getGroup
+
+      parameters:
+        - $ref: "./../common/parameters.yaml#/components/parameters/X-Request-Id"
+        - $ref: "./parameters.yaml#/components/parameters/GroupId"
+
+      responses:
+        "200":
+          description: Group retrieved successfully.
+          headers:
+            X-Request-Id:
+              $ref: "./../common/headers.yaml#/components/headers/X-Request-Id"
+          content:
+            application/json:
+              schema:
+                $ref: "./schemas.yaml#/components/schemas/GroupResponse"
+
+          links:
+            DeleteGroupById:
+              $ref: "./links.yaml#/components/links/DeleteGroupById"
+            ListGroupParentsById:
+              $ref: "./links.yaml#/components/links/ListGroupParentsById"
+
+        "400":
+          $ref: "./../common/responses.yaml#/components/responses/BadRequest"
+
+        "401":
+          $ref: "./../common/responses.yaml#/components/responses/Unauthorized"
+
+        "403":
+          $ref: "./../common/responses.yaml#/components/responses/Forbidden"
+
+        "404":
+          $ref: "./responses.yaml#/components/responses/GroupNotFound"
+
+        "500":
+          $ref: "./../common/responses.yaml#/components/responses/InternalServerError"
+
+        "504":
+          $ref: "./../common/responses.yaml#/components/responses/GatewayTimeout"
+
+    delete:
+      tags:
+        - groups
+      summary: Delete a group.
+      description: >-
+        Deletes the group identified by the provided ID.
+      operationId: deleteGroup
+
+      parameters:
+        - $ref: "./../common/parameters.yaml#/components/parameters/X-Request-Id"
+        - $ref: "./parameters.yaml#/components/parameters/GroupId"
+
+      responses:
+        "204":
+          description: Group deleted successfully.
+          headers:
+            X-Request-Id:
+              $ref: "./../common/headers.yaml#/components/headers/X-Request-Id"
+
+        "400":
+          $ref: "./../common/responses.yaml#/components/responses/BadRequest"
+
+        "401":
+          $ref: "./../common/responses.yaml#/components/responses/Unauthorized"
+
+        "403":
+          $ref: "./../common/responses.yaml#/components/responses/Forbidden"
+
+        "404":
+          $ref: "./responses.yaml#/components/responses/GroupNotFound"
+
+        "500":
+          $ref: "./../common/responses.yaml#/components/responses/InternalServerError"
+
+        "504":
+          $ref: "./../common/responses.yaml#/components/responses/GatewayTimeout"
+
+  /groups/{group_id}/groups/{member_id}:
+    put:
+      tags:
+        - groups
+      summary: Add a group member to a group.
+      description: >-
+        Adds the specified group as a member of the group identified by the provided ID.
+        Adding the target group to itself or creating a membership cycle is forbidden.
+        This operation is idempotent: adding an existing member leaves the group unchanged.
+      operationId: addGroupMemberToGroup
+
+      parameters:
+        - $ref: "./../common/parameters.yaml#/components/parameters/X-Request-Id"
+        - $ref: "./parameters.yaml#/components/parameters/GroupIdPath"
+        - $ref: "./parameters.yaml#/components/parameters/GroupMemberId"
+
+      responses:
+        "204":
+          description: Group member added successfully.
+          headers:
+            X-Request-Id:
+              $ref: "./../common/headers.yaml#/components/headers/X-Request-Id"
+
+        "400":
+          $ref: "./../common/responses.yaml#/components/responses/BadRequest"
+
+        "401":
+          $ref: "./../common/responses.yaml#/components/responses/Unauthorized"
+
+        "403":
+          $ref: "./../common/responses.yaml#/components/responses/Forbidden"
+
+        "404":
+          $ref: "./responses.yaml#/components/responses/GroupOrGroupMemberNotFound"
+
+        "409":
+          $ref: "./responses.yaml#/components/responses/GroupMembershipCycle"
+
+        "500":
+          $ref: "./../common/responses.yaml#/components/responses/InternalServerError"
+
+        "504":
+          $ref: "./../common/responses.yaml#/components/responses/GatewayTimeout"
+
+    delete:
+      tags:
+        - groups
+      summary: Remove a group member from a group.
+      description: >-
+        Removes the specified group from the group identified by the provided ID.
+        This operation is idempotent: removing a member that is not present leaves the group unchanged.
+      operationId: removeGroupMemberFromGroup
+
+      parameters:
+        - $ref: "./../common/parameters.yaml#/components/parameters/X-Request-Id"
+        - $ref: "./parameters.yaml#/components/parameters/GroupIdPath"
+        - $ref: "./parameters.yaml#/components/parameters/GroupMemberId"
+
+      responses:
+        "204":
+          description: Group member removed successfully.
+          headers:
+            X-Request-Id:
+              $ref: "./../common/headers.yaml#/components/headers/X-Request-Id"
+
+        "400":
+          $ref: "./../common/responses.yaml#/components/responses/BadRequest"
+
+        "401":
+          $ref: "./../common/responses.yaml#/components/responses/Unauthorized"
+
+        "403":
+          $ref: "./../common/responses.yaml#/components/responses/Forbidden"
+
+        "404":
+          $ref: "./responses.yaml#/components/responses/GroupOrGroupMemberNotFound"
+
+        "500":
+          $ref: "./../common/responses.yaml#/components/responses/InternalServerError"
+
+        "504":
+          $ref: "./../common/responses.yaml#/components/responses/GatewayTimeout"
+
+  /groups/{group_id}/users/{member_id}:
+    put:
+      tags:
+        - groups
+      summary: Add a user member to a group.
+      description: >-
+        Adds the specified user as a member of the group identified by the provided ID.
+        This operation is idempotent: adding an existing member leaves the group unchanged.
+      operationId: addUserMemberToGroup
+
+      parameters:
+        - $ref: "./../common/parameters.yaml#/components/parameters/X-Request-Id"
+        - $ref: "./parameters.yaml#/components/parameters/GroupIdPath"
+        - $ref: "./parameters.yaml#/components/parameters/UserMemberId"
+
+      responses:
+        "204":
+          description: User member added successfully.
+          headers:
+            X-Request-Id:
+              $ref: "./../common/headers.yaml#/components/headers/X-Request-Id"
+
+        "400":
+          $ref: "./../common/responses.yaml#/components/responses/BadRequest"
+
+        "401":
+          $ref: "./../common/responses.yaml#/components/responses/Unauthorized"
+
+        "403":
+          $ref: "./../common/responses.yaml#/components/responses/Forbidden"
+
+        "404":
+          $ref: "./responses.yaml#/components/responses/GroupOrUserMemberNotFound"
+
+        "500":
+          $ref: "./../common/responses.yaml#/components/responses/InternalServerError"
+
+        "504":
+          $ref: "./../common/responses.yaml#/components/responses/GatewayTimeout"
+
+    delete:
+      tags:
+        - groups
+      summary: Remove a user member from a group.
+      description: >-
+        Removes the specified user from the group identified by the provided ID.
+        This operation is idempotent: removing a member that is not present leaves the group unchanged.
+      operationId: removeUserMemberFromGroup
+
+      parameters:
+        - $ref: "./../common/parameters.yaml#/components/parameters/X-Request-Id"
+        - $ref: "./parameters.yaml#/components/parameters/GroupIdPath"
+        - $ref: "./parameters.yaml#/components/parameters/UserMemberId"
+
+      responses:
+        "204":
+          description: User member removed successfully.
+          headers:
+            X-Request-Id:
+              $ref: "./../common/headers.yaml#/components/headers/X-Request-Id"
+
+        "400":
+          $ref: "./../common/responses.yaml#/components/responses/BadRequest"
+
+        "401":
+          $ref: "./../common/responses.yaml#/components/responses/Unauthorized"
+
+        "403":
+          $ref: "./../common/responses.yaml#/components/responses/Forbidden"
+
+        "404":
+          $ref: "./responses.yaml#/components/responses/GroupOrUserMemberNotFound"
+
+        "500":
+          $ref: "./../common/responses.yaml#/components/responses/InternalServerError"
+
+        "504":
+          $ref: "./../common/responses.yaml#/components/responses/GatewayTimeout"
+
+  /groups/{id}/parents:
+    get:
+      tags:
+        - groups
+      summary: List parent groups.
+      description: >-
+        Returns the groups that contain the specified group, optionally including
+        nested parent groups.
+      operationId: listGroupParents
+
+      parameters:
+        - $ref: "./../common/parameters.yaml#/components/parameters/X-Request-Id"
+        - $ref: "./parameters.yaml#/components/parameters/GroupId"
+        - $ref: "./parameters.yaml#/components/parameters/Recursive"
+
+      responses:
+        "200":
+          description: Parent groups retrieved successfully.
+          headers:
+            X-Request-Id:
+              $ref: "./../common/headers.yaml#/components/headers/X-Request-Id"
+          content:
+            application/json:
+              schema:
+                $ref: "./schemas.yaml#/components/schemas/GroupSummariesResponse"
+
+        "400":
+          $ref: "./../common/responses.yaml#/components/responses/BadRequest"
+
+        "401":
+          $ref: "./../common/responses.yaml#/components/responses/Unauthorized"
+
+        "403":
+          $ref: "./../common/responses.yaml#/components/responses/Forbidden"
+
+        "404":
+          $ref: "./responses.yaml#/components/responses/GroupNotFound"
+
+        "500":
+          $ref: "./../common/responses.yaml#/components/responses/InternalServerError"
+
+        "504":
+          $ref: "./../common/responses.yaml#/components/responses/GatewayTimeout"
