@@ -46,6 +46,8 @@ paths:
               $ref: "./links.yaml#/components/links/ListUserRolesById"
             ListUserPermissionsById:
               $ref: "./links.yaml#/components/links/ListUserPermissionsById"
+            ListUserGroupsById:
+              $ref: "./links.yaml#/components/links/ListUserGroupsById"
 
         "400":
           $ref: "./../common/responses.yaml#/components/responses/BadRequest"
@@ -145,6 +147,8 @@ paths:
               $ref: "./links.yaml#/components/links/ListUserRolesById"
             ListUserPermissionsById:
               $ref: "./links.yaml#/components/links/ListUserPermissionsById"
+            ListUserGroupsById:
+              $ref: "./links.yaml#/components/links/ListUserGroupsById"
 
         "400":
           $ref: "./../common/responses.yaml#/components/responses/BadRequest"
@@ -191,6 +195,8 @@ paths:
               $ref: "./links.yaml#/components/links/ListUserRolesById"
             ListUserPermissionsById:
               $ref: "./links.yaml#/components/links/ListUserPermissionsById"
+            ListUserGroupsById:
+              $ref: "./links.yaml#/components/links/ListUserGroupsById"
 
         "400":
           $ref: "./../common/responses.yaml#/components/responses/BadRequest"
@@ -409,6 +415,50 @@ paths:
             application/json:
               schema:
                 $ref: "./../permissions/schemas.yaml#/components/schemas/PermissionsResponse"
+
+        "400":
+          $ref: "./../common/responses.yaml#/components/responses/BadRequest"
+
+        "401":
+          $ref: "./../common/responses.yaml#/components/responses/Unauthorized"
+
+        "403":
+          $ref: "./../common/responses.yaml#/components/responses/Forbidden"
+
+        "404":
+          $ref: "./responses.yaml#/components/responses/UserNotFound"
+
+        "500":
+          $ref: "./../common/responses.yaml#/components/responses/InternalServerError"
+
+        "504":
+          $ref: "./../common/responses.yaml#/components/responses/GatewayTimeout"
+
+  /users/{id}/groups:
+    get:
+      tags:
+        - users
+      summary: List groups containing a user.
+      description: >-
+        Returns the groups containing the specified user, optionally including
+        nested group memberships.
+      operationId: listUserGroups
+
+      parameters:
+        - $ref: "./../common/parameters.yaml#/components/parameters/X-Request-Id"
+        - $ref: "./parameters.yaml#/components/parameters/UserId"
+        - $ref: "./../groups/parameters.yaml#/components/parameters/Recursive"
+
+      responses:
+        "200":
+          description: User groups retrieved successfully.
+          headers:
+            X-Request-Id:
+              $ref: "./../common/headers.yaml#/components/headers/X-Request-Id"
+          content:
+            application/json:
+              schema:
+                $ref: "./../groups/schemas.yaml#/components/schemas/GroupSummariesResponse"
 
         "400":
           $ref: "./../common/responses.yaml#/components/responses/BadRequest"
